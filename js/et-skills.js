@@ -13,6 +13,7 @@
     { name: '财务报表账龄分析', icon: 'doc' }
   ];
   var menu = null, anchor = null, sidebarAnchor = null, activeAside = null, observer = null;
+  var financeRecommended = recommended.slice(0,2).concat(['应收账龄分析','专业单据识别','业务模板套用','归集分类','匹配对账','账务核销','专业计算器','差异归因','预测测算','凭证导出','财务图表','异常核查','勾稽校验'].map(name=>({name,icon:'doc'})));
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function icon(name, large) {
     var raw = assets[name] || '';
@@ -44,8 +45,9 @@
   function renderLists() {
     var query = menu.querySelector('.et-skills-search input').value.trim().toLowerCase();
     var mine = demoState === 'filled' ? own : [];
+    if (FinanceBooks.find(current()?.name)) mine = FinanceDemo.skills().map(skill => skill.name);
     var filtered = mine.filter(function (name) { return name.toLowerCase().indexOf(query) >= 0; });
-    var recs = recommended.filter(function (r) { return r.name.toLowerCase().indexOf(query) >= 0; });
+    var recs = (FinanceBooks.find(current()?.name)?financeRecommended:recommended).filter(function (r) { return r.name.toLowerCase().indexOf(query) >= 0; });
     menu.querySelector('.et-skills-body').innerHTML = '<h3 class="et-skills-heading">我的技能（' + mine.length + '）</h3>' +
       (filtered.length ? '<div role="menu" aria-label="我的技能列表">' + filtered.map(function (name) { return row(name, 'lightning', false); }).join('') + '</div>' :
       '<div class="et-skills-empty"><span class="et-skills-empty-icon" aria-hidden="true">' + icon('folder_24', true) + '</span><div class="et-skills-empty-copy"><div class="et-skills-empty-title">' + (query && mine.length ? '未找到匹配的技能' : '还没有保存的技能') + '</div><div class="et-skills-empty-note">' + (query && mine.length ? '换个关键词试试' : '录制一次，下次复用') + '</div></div></div>') +
@@ -86,6 +88,7 @@
         if (e.target.closest('[data-skill-create]')) { putInDraft('将当前对话中的操作整理为可复用技能'); return; }
         var item = e.target.closest('[data-skill-name]');
         if (!item) return;
+        if (FinanceBooks.find(current()?.name) && FinanceDemo.selectSkill(current(), item.dataset.skillName, !!item.closest('[aria-label="我的技能列表"]'))) { close(false); return; }
         if (item.hasAttribute('data-skill-record')) { prepareRecord(); return; }
         putInDraft('使用「' + item.getAttribute('data-skill-name') + '」技能，');
       });

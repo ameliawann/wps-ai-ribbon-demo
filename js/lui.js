@@ -236,6 +236,7 @@
     ]
   };
   function chipsForContext(ctx) {
+    if (FinanceBooks.find(cur.tab.name) && ctx.type !== 'chart') return FinanceDemo.chips(cur.tab);
     if (cur.tab.type === 'et' && ET_CONTEXT_CHIPS[ctx.type]) return ET_CONTEXT_CHIPS[ctx.type];
     return baseChipsForContext(ctx);
   }
@@ -398,14 +399,18 @@
       var rangeKey = 'cells:' + etCtx.a1;
       if (m.etAiSentKey === rangeKey) return; // 当前选区已发送：入口隐藏，直到选区变化
       cell = cur.root.querySelector('td[data-r="' + rng.r2 + '"][data-c="' + rng.c2 + '"]');
+      if (rng.axis === 'row') cell = cur.root.querySelector('.row-head[data-r="' + rng.r2 + '"]');
+      if (rng.axis === 'column') cell = cur.root.querySelector('th[data-c="' + rng.c2 + '"]');
     }
     if (!cell) return;
     var rect = cell.getBoundingClientRect();
     /* 表格圈选入口固定为灵犀头像，独立打开画布输入框。 */
     tblBtnEl = el('<div class="lui-tbl-btn' + (tab.type === 'et' ? ' lui-et-tbl-btn' : '') + '">' + (tab.type === 'et' ? etIconEntryHtml() : aiEntryHtml()) + '</div>');
     document.body.appendChild(tblBtnEl);
-    tblBtnEl.style.left = Math.max(8, Math.min(rect.right + 6, window.innerWidth - tblBtnEl.offsetWidth - 8)) + 'px';
+    var entryLeft = rng.axis === 'row' ? rect.left + (rect.width - tblBtnEl.offsetWidth) / 2 : rect.right + 4;
+    tblBtnEl.style.left = Math.max(4, Math.min(entryLeft, window.innerWidth - tblBtnEl.offsetWidth - 4)) + 'px';
     var entryTop = rect.bottom + 6;
+    if (rng.axis === 'column') entryTop = rect.top + (rect.height - tblBtnEl.offsetHeight) / 2;
     if (entryTop + tblBtnEl.offsetHeight > window.innerHeight - 8) entryTop = rect.top - tblBtnEl.offsetHeight - 6;
     tblBtnEl.style.top = Math.max(8, Math.min(entryTop, window.innerHeight - tblBtnEl.offsetHeight - 8)) + 'px';
     tblBtnEl.addEventListener('mousedown', function (e) { e.preventDefault(); }); // 不塌选区
@@ -899,7 +904,7 @@
     var sourceTab = cur.tab;
     if (!Agent.isOpen()) Agent.toggle();
     var contextText = '';
-    if (cur.tab.type === 'et' && ctx.type === 'cells') contextText = '\n选区：Sheet1!' + ctx.a1;
+    if (cur.tab.type === 'et' && ctx.type === 'cells') contextText = '\n选区：' + (FinanceBooks.find(cur.tab.name) ? '应收明细!' : 'Sheet1!') + ctx.a1;
     if (cur.tab.type === 'et' && ctx.type === 'chart') contextText = '\n图表：' + ctx.chartName + ' · 数据源：Sheet1!' + ctx.dataRange;
     if (cur.tab.type === 'et' && ctx.type === 'cursor') contextText = '\n位置：Sheet1!' + ctx.a1Start;
     Agent.sendText(cur.tab.id, text + contextText, ctx);

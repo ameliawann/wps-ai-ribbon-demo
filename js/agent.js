@@ -124,6 +124,7 @@
   function renderEtRecommendations(s) {
     var welcome = s.view && s.view.welcomeEl;
     if (s.type !== 'et' || !welcome) return;
+    if (!s.recommendationKind && FinanceBooks.find(tabById(s.tabId)?.name)) { FinanceDemo.welcome(welcome, s); return; }
     if (s.recommendationKind === 'record') { welcome.classList.remove('is-expert-welcome'); renderRecordingWelcome(s); return; }
     var finalExperts = window.EtExperts && EtExperts.isFinal();
     var items = ET_RECOMMENDATIONS[s.recommendationKind];
@@ -164,6 +165,7 @@
     s.view = view;
 
     aside.className = 'agent-sidebar' + (s.collapsed ? ' is-collapsed' : '');
+    aside.classList.toggle('fin-aside', !!FinanceBooks.find(tab.name));
     aside.innerHTML =
       '<div class="ag-inner">' +
         '<div class="ag-head">' +
@@ -196,12 +198,19 @@
       '</div>';
 
     view.body = aside.querySelector('.ag-body');
+    if (FinanceBooks.find(tab.name)) {
+      aside.querySelector('.ag-mode').firstChild.textContent = 'Pro 模式 ';
+      aside.querySelector('.ag-disclaimer').textContent = '内容由 AI 生成　|　智点余额 488';
+      aside.querySelector('.ag-send').textContent = '↑';
+    }
     view.inputCard = aside.querySelector('.ag-input-card');
+    if (FinanceBooks.find(tab.name)) FinanceDemo.progress(s);
     view.canvasRef = aside.querySelector('.ag-canvas-ref');
     view.canvasRefRange = aside.querySelector('.ag-canvas-ref-range');
     view.canvasRefPreview = aside.querySelector('.ag-canvas-ref-preview');
     view.input = aside.querySelector('.ag-input');
     view.send = aside.querySelector('.ag-send');
+    if (s.clarification) EtTaskClarification.render(s);
     // 切 tab 重挂载：用会话里存的输入 HTML 还原（含选区 chip），没有则退回纯文本
     if (s.sidebarHTML) view.input.innerHTML = s.sidebarHTML;
     else if (s.sidebarDraft) view.input.textContent = s.sidebarDraft;
@@ -297,7 +306,7 @@
   function sessionOf(tab) {
     if (!Agent.sessions[tab.id]) {
       Agent.sessions[tab.id] = {
-        type: tab.type, tabId: tab.id, collapsed: true, processing: false, playId: 0,
+        type: tab.type, tabId: tab.id, collapsed: !FinanceBooks.find(tab.name), processing: false, playId: 0,
         messages: [], view: null, sidebarDraft: '', sidebarHTML: '', canvasDraft: null, canvasActive: false,
       };
     }
@@ -816,6 +825,7 @@
     m.groupEl = null;
     if (!m.streaming) {
       applyCollapse(m);
+      if (m.finance) FinanceDemo.actions(box, s, m);
       if (s.type === 'et' && m.ctx) box.appendChild(etResultActions(s, m));
     }
     return box;
@@ -1013,7 +1023,7 @@
 
   /* ★ keepInput：这次的内容来自画布/划词，侧边栏输入框里留的是另一份没发的草稿 → 保住输入框内容不清。 */
   function send(s, text, ctx, keepInput) {
-    if (s.processing) return;
+    if (s.processing || s.clarification) return;
     s.processing = true;
     // keepInput 时输入框里的草稿不是这次发送的内容，气泡不能用它渲染（否则气泡显示成草稿）
     var html = keepInput ? '' : (s.sidebarHTML || '').trim();
@@ -1034,7 +1044,11 @@
     syncInput(s);
     scrollToEnd(s, true);
 
-    play(s, am, route(s.type, text));
+    var financeTab = tabById(s.tabId);
+    if (financeTab && FinanceBooks.find(financeTab.name)) {
+      am.finance = FinanceDemo.reply(s, financeTab, text);
+      play(s, am, {steps:FinanceDemo.execution(am.finance, financeTab, text)});
+    } else play(s, am, route(s.type, text));
   }
 
   /* 关键词路由：命中剧本；否则兜底（改这里：匹配规则）。
@@ -1070,6 +1084,14 @@
     for (var i = 0; i < script.steps.length; i++) {
       if (!alive()) return;
       var def = script.steps[i];
+      if (msg.finance && (i === 0 || def.type === 'tool_call' || def.type === 'done')) {
+        if (i === 0) {
+          s.financePlan = {stages:script.steps.filter(item=>item.type==='tool_call').map(item=>item.content),current:-1,expanded:false};
+          s.financePlan.stages.push(msg.finance.choices?'确认业务口径':msg.finance.link?'返回保存结果':'交付结果');
+        }
+        if (def.type === 'tool_call' || def.type === 'done') s.financePlan.current++;
+        FinanceDemo.progress(s);
+      }
       /* 文内剧本的 ask 澄清步骤在侧边栏降级为正文（选项平铺成文本，交互只在文内面板有） */
       if (def.type === 'ask') {
         def = { type: 'understanding', content: def.content + '\n' + def.options.map(function (o, j) {
@@ -1103,7 +1125,13 @@
       await sleep(GAP);
     }
 
+    if (!alive()) return;
     msg.streaming = false;
+    if (msg.finance && s.financePlan) {
+      s.financePlan.waiting=!!msg.finance.choices;
+      s.financePlan.complete=!s.financePlan.waiting;
+      FinanceDemo.progress(s);
+    }
     s.processing = false;
     updateWorking(s, msg);
     syncInput(s);
@@ -1112,6 +1140,12 @@
     }
     /* 生成完成：done 之前的步骤自动折叠成「已执行 N 次命令、M 次搜索 ›」摘要（collapse-all） */
     if (s.view) applyCollapse(msg);
+    if (msg.finance && s.view) FinanceDemo.actions(msg.stepsEl, s, msg);
+    if (msg.finance?.choices) {
+      const answer = await EtTaskClarification.wait(s, FinanceDemo.clarification(s,msg.finance));
+      if (answer && alive()) send(s,answer.rule,null,true);
+      return;
+    }
     scrollToEnd(s);
   }
 
@@ -1209,6 +1243,9 @@
 
   /* 新建对话：打断在播流，清空消息回欢迎区 */
   function newChat(s) {
+    if (s.clarification) EtTaskClarification.cancel(s);
+    delete s.financeState;
+    delete s.financePlan;
     s.playId++;
     s.processing = false;
     s.messages = [];

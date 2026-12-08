@@ -498,7 +498,8 @@
     head += '</tr>';
 
     var body = '';
-    for (var r = 1; r <= ET_ROWS; r++) {
+    var rowCount = FinanceBooks.find(tab.name)?.rows.length + 1 || ET_ROWS;
+    for (var r = 1; r <= rowCount; r++) {
       var mark = m.marks[r] ? 'et-mark-' + m.marks[r] : '';
       body += '<tr><td class="row-head ' + mark + '" data-r="' + r + '">' + r + '</td>';
       for (var c2 = 0; c2 < ET_COLS; c2++) {
@@ -527,7 +528,7 @@
         etChartHtml(m) +
       '</div>' +
       '<div class="et-sheet-bar">' +
-        '<span class="sheet-tab">Sheet1</span>' +
+        '<span class="sheet-tab">' + (FinanceBooks.find(tab.name) ? '应收明细' : 'Sheet1') + '</span>' +
         '<span class="sheet-add">' + icon('insert', 16) + '</span>' +
       '</div>' +
     '</div>' +
@@ -558,6 +559,7 @@
     var rowHeads = wrap.querySelectorAll('td.row-head'); // 行号（文档顺序 = 行序）
 
     function tdAt(r, c) { return cellEls[r] && cellEls[r][c]; }
+    var ET_ROWS = wrap.querySelectorAll('tr').length - 1;
     function clampR(r) { return Math.max(1, Math.min(ET_ROWS, r)); }
     function clampC(c) { return Math.max(0, Math.min(ET_COLS - 1, c)); }
 
@@ -636,14 +638,14 @@
 
     function selectRow(r) { // 点行号：整行（锚点落在该行 A 列格）
       m.sel = { r: r, c: 0 };
-      m.selRange = { r1: r, c1: 0, r2: r, c2: ET_COLS - 1 };
+      m.selRange = { r1: r, c1: 0, r2: r, c2: ET_COLS - 1, axis: 'row' };
       m.chartSelected = false;
       paintSel();
       notifySelectionChanged();
     }
     function selectCol(c) { // 点列头：整列（锚点落在该列第 1 行格）
       m.sel = { r: 1, c: c };
-      m.selRange = { r1: 1, c1: c, r2: ET_ROWS, c2: c };
+      m.selRange = { r1: 1, c1: c, r2: ET_ROWS, c2: c, axis: 'column' };
       m.chartSelected = false;
       paintSel();
       notifySelectionChanged();
@@ -711,6 +713,8 @@
        拖出网格区时按坐标钳制到边缘格（不做自动滚动）；画布若中途重建则自清理 */
     function startDrag() {
       function cellFromPoint(x, y) {
+        var hit = document.elementFromPoint(x, y)?.closest('td[data-r][data-c]');
+        if (hit && wrap.contains(hit)) return {r:Number(hit.dataset.r), c:Number(hit.dataset.c)};
         var first = tdAt(1, 0).getBoundingClientRect(); // 固定行高列宽，以 A1 为原点换算
         return { r: clampR(Math.floor((y - first.top) / first.height) + 1),
                  c: clampC(Math.floor((x - first.left) / first.width)) };
@@ -729,6 +733,7 @@
     }
 
     wrap.addEventListener('mousedown', function (e) {
+      if (e.button === 2 && FinanceBooks.find(tab.name) && m.selRange) return;
       if (e.target.closest('.et-chart-object')) return;
       var td = e.target.closest('td[data-c]');
       if (editing && td !== editing) endEdit(true); // 编辑中点别处 = 确认
@@ -1288,6 +1293,8 @@
         }
       }
       var corner = root.querySelector('td[data-r="' + rg.r2 + '"][data-c="' + rg.c2 + '"]');
+      if (rg.axis === 'row') corner = root.querySelector('.row-head[data-r="' + rg.r2 + '"]');
+      if (rg.axis === 'column') corner = root.querySelector('th[data-c="' + rg.c2 + '"]');
       return { type: 'cells', range: { r1: rg.r1, c1: rg.c1, r2: rg.r2, c2: rg.c2 },
         a1: etAddr(rg.r1, rg.c1) + ':' + etAddr(rg.r2, rg.c2), a1Start: etAddr(rg.r1, rg.c1),
         text: vals.join('、'), blockIdx: -1, start: 0, end: 0,
@@ -1905,5 +1912,6 @@
     if (window.RibbonLadder) window.RibbonLadder.init(root, tab.type);
     // 文内 LUI（lui.js）：四组件激活；pendingAi/决策条状态在这里随重渲染恢复
     if (window.LUI) window.LUI.init(root, tab);
+    FinanceDemo.mount(root, tab);
   };
 })();

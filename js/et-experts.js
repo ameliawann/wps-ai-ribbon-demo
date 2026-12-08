@@ -23,7 +23,6 @@
     hr:['汇总人员信息','汇总考勤异常'], project:['跟进逾期任务','检查预算超支']
   };
   var mode='transition', root=null, tab=null, originalContent='', normalMode='', menu=null, anchor=null, previewId='', menuSource='ribbon';
-  try { if(localStorage.getItem('wps-ai-edit.et.expert-scheme')==='final')mode='final'; } catch(e){}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function find(id){return experts.find(function(e){return e.id===id;})||experts[0];}
   function documentById(id){return window.App&&App.tabs.find(function(t){return t.id===id;});}
@@ -152,8 +151,7 @@
     init:function(editorRoot,docTab){
       closeMenu(false);root=editorRoot;tab=docTab;ensureDocument(tab);var group=root.querySelector('.rb-et-assistant');if(!group)return;originalContent=group.querySelector('.rb-group-content').innerHTML;
       var standard=root.querySelector('.ag-mode');if(standard)normalMode=standard.outerHTML;
-      var control=document.createElement('div');control.className='skills-demo-switch et-experts-scheme';control.setAttribute('role','group');control.setAttribute('aria-label','专家入口方案');control.innerHTML='<span class="skills-demo-label">入口方案</span><button type="button" data-expert-scheme="transition">过渡态</button><button type="button" data-expert-scheme="final">最终态</button>';root.appendChild(control);
-      control.addEventListener('click',function(e){var button=e.target.closest('[data-expert-scheme]');if(!button)return;closeMenu(false);mode=button.getAttribute('data-expert-scheme');try{localStorage.setItem('wps-ai-edit.et.expert-scheme',mode);}catch(err){}syncAll(false);});syncAll(false);
+      syncAll(false);
     }
   };
   document.addEventListener('click',function(e){var button=e.target.closest('[data-et-expert-trigger]');if(button&&root&&root.contains(button)){openMenu(button,false);return;}if(menu&&!menu.contains(e.target))closeMenu(false);});
