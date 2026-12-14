@@ -629,6 +629,7 @@
   width: 33px; height: 28px; padding: 0 0 0 1px; cursor: pointer; background: transparent;
   border: 0; color: var(--kd-color-icon-secondary); animation: range-appear .16s ease-out;
 }
+.range-gear:hover { --kd-color-icon-primary: var(--kd-color-icon-secondary); }
 .range-gear::before {
   content: ''; position: absolute; left: 0; height: 14px; width: 1px;
   background: var(--kd-color-line-regular);
@@ -655,9 +656,14 @@
 .range-questions .ag-card:hover .ag-card-title { color: var(--kd-color-text-secondary); }
 .range-questions .ag-card:hover { border-color: var(--kd-color-line-light); }
 .range-questions .ag-card .ag-card-icon { --kd-color-icon-primary: var(--kd-color-icon-secondary); }
-.lui-entry-tip.range-flip .lui-entry-submenu { left: auto; right: calc(100% + 8px); }
-.lui-entry-submenu::before { content: ''; position: absolute; inset: 0 100% 0 -10px; }
-.range-flip .lui-entry-submenu::before { inset: 0 -10px 0 100%; }
+.lui-entry-submenu.range-settings-tip {
+  display: block; position: fixed; z-index: var(--kd-z-index-tip);
+}
+.range-settings-tip [data-close-et-entry] {
+  width: 100%; text-align: left; border-radius: var(--kd-border-radius-small);
+}
+.range-settings-tip [data-close-et-entry]:hover { background: var(--kd-color-state-hover); }
+.lui-entry-setting .lui-entry-submenu::before { content: ''; position: absolute; inset: 0 100% 0 -10px; }
 .lui-et-inline-chips .range-placeholder {
   display: inline-flex; align-items: center; justify-content: center;
   width: 76px; height: 28px; border-radius: var(--kd-border-radius-circle);

@@ -569,7 +569,11 @@
 
   function closeHoverTip() {
     if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
-    if (hoverTipEl) { hoverTipEl.remove(); hoverTipEl = null; }
+    if (hoverTipEl) {
+      if (hoverTipEl.trigger) hoverTipEl.trigger.setAttribute('aria-expanded', 'false');
+      hoverTipEl.remove();
+      hoverTipEl = null;
+    }
   }
 
   // 只扩展圈选入口，继续使用原版输入框及二级推荐。
@@ -634,20 +638,33 @@
       entry.classList.add('range-tools');
       caption = el('<span>AI 编辑</span>');
       logo.appendChild(caption);
-      gear = el('<button class="range-gear" type="button" aria-label="设置">'+icon('setup',16)+'</button>');
+      gear = el('<button class="range-gear" type="button" aria-label="设置" aria-expanded="false">'+icon('setup',16)+'</button>');
       questions = el('<div class="range-questions" aria-label="推荐问题" hidden></div>');
       entry.append(gear, questions);
       gear.onclick = function () {
         if (hoverTipEl) { closeHoverTip(); return; }
-        showEntryTip(entry, '', scheduleLeave);
-        hoverTipEl.addEventListener('mouseenter', cancelLeave);
-        hoverTipEl.addEventListener('focusin', cancelLeave);
-        hoverTipEl.addEventListener('focusout', scheduleLeave);
-        var r = entry.getBoundingClientRect(), tip = hoverTipEl;
+        var tip = hoverTipEl = el(entrySettingsMarkup());
+        tip.classList.add('range-settings-tip');
+        tip.trigger = gear;
+        gear.setAttribute('aria-expanded', 'true');
+        document.body.appendChild(tip);
+        bindEntrySettings(tip);
+        tip.addEventListener('mouseenter', cancelLeave);
+        tip.addEventListener('focusin', cancelLeave);
+        tip.addEventListener('mouseleave', scheduleLeave);
+        tip.addEventListener('focusout', scheduleLeave);
+        var r = gear.getBoundingClientRect();
         var left = Math.min(r.left, innerWidth - tip.offsetWidth - 8);
-        tip.style.left = Math.max(8,left)+'px';
-        tip.style.top = (r.top > tip.offsetHeight + 14 ? r.top-tip.offsetHeight-6 : r.bottom+6)+'px';
-        if (left + tip.offsetWidth + 232 > innerWidth) tip.classList.add('range-flip');
+        var top = r.top - tip.offsetHeight - 6;
+        if (top < 8) {
+          top = r.bottom + 6;
+          if (r.right + tip.offsetWidth + 14 < innerWidth) {
+            left = r.right + 6;
+            top = r.top;
+          }
+        }
+        tip.style.left = Math.max(8, left)+'px';
+        tip.style.top = top+'px';
       };
       // 延时展开在当前选区常驻，后续移入移出不改变触发来源。
       pinned = automatic;
@@ -678,15 +695,23 @@
       '<div class="lui-entry-tip-desc">' + (description || '选中区域后，用一句话让 AI 帮你处理') + '</div>' +
       '<div class="lui-entry-tip-sep"></div>' +
       '<div class="lui-entry-setting">' + icon('setup', 16) + '<span>设置</span>' + icon('arrow_right_s', 12) +
-        '<div class="lui-entry-submenu"><button type="button" data-close-et-entry>关闭快捷入口</button>' +
-        '<div class="lui-entry-tip-sep"></div><span>可在 <button type="button" data-open-et-settings>WPS AI 设置</button> 中重新开启</span></div>' +
+        entrySettingsMarkup() +
       '</div></div>');
     document.body.appendChild(hoverTipEl);
     var r = anchor.getBoundingClientRect();
     placeFixed(hoverTipEl, r, r.bottom > window.innerHeight / 2);
     if (scheduleClose) hoverTipEl.addEventListener('mouseleave', scheduleClose);
-    hoverTipEl.querySelector('[data-close-et-entry]').addEventListener('click', function () { setEtEntryEnabled(false); });
-    hoverTipEl.querySelector('[data-open-et-settings]').addEventListener('click', function () { showEtSettings(); });
+    bindEntrySettings(hoverTipEl);
+  }
+
+  function entrySettingsMarkup() {
+    return '<div class="lui-entry-submenu"><button type="button" data-close-et-entry>关闭快捷入口</button>' +
+        '<div class="lui-entry-tip-sep"></div><span>可在 <button type="button" data-open-et-settings>WPS AI 设置</button> 中重新开启</span></div>';
+  }
+
+  function bindEntrySettings(tip) {
+    tip.querySelector('[data-close-et-entry]').addEventListener('click', function () { setEtEntryEnabled(false); });
+    tip.querySelector('[data-open-et-settings]').addEventListener('click', function () { showEtSettings(); });
   }
 
   function setupEtEntryHover(anchor, description) {
