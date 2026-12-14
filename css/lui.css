@@ -643,11 +643,10 @@
 .range-tools .lui-et-entry,
 .range-questions .ag-card .ag-card-title {
   font-weight: var(--kd-font-weight-regular);
-  color: var(--kd-color-text-secondary);
-  transition: color var(--kd-time-fast);
+  color: var(--kd-color-text-primary);
 }
 .range-tools .lui-et-entry:hover,
-.range-questions .ag-card:hover .ag-card-title { color: var(--kd-color-text-primary); }
+.range-questions .ag-card:hover .ag-card-title { color: var(--kd-color-text-secondary); }
 .range-questions .ag-card:hover { border-color: var(--kd-color-line-light); }
 .range-questions .ag-card .ag-card-icon { --kd-color-icon-primary: var(--kd-color-icon-secondary); }
 .lui-entry-tip.range-flip .lui-entry-submenu { left: auto; right: calc(100% + 8px); }
