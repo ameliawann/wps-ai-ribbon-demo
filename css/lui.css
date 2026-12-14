@@ -619,7 +619,7 @@
   animation: range-widen .2s ease-out;
 }
 .range-tools .lui-et-entry svg { flex-shrink: 0; }
-.range-tools .lui-et-entry:hover { background: var(--kd-color-state-hover); }
+.range-tools .lui-et-entry:hover { background: transparent; }
 .range-gear {
   display: inline-flex; align-items: center; justify-content: center; position: relative;
   width: 32px; height: 28px; padding: 0; cursor: pointer; background: transparent;
@@ -639,12 +639,17 @@
   font-family: inherit; margin: 0; padding: 6px 10px; gap: 6px;
   box-shadow: var(--kd-box-shadow-middle);
 }
-.range-questions .ag-card:hover {
-  background: linear-gradient(var(--kd-color-state-hover),var(--kd-color-state-hover)),var(--kd-color-fill-base);
-  border-color: var(--kd-color-line-light);
+/* 合并入口与推荐共用灰阶反馈，避免半块底色和链接色。 */
+.range-tools .lui-et-entry,
+.range-questions .ag-card .ag-card-title {
+  font-weight: var(--kd-font-weight-regular);
+  color: var(--kd-color-text-secondary);
+  transition: color var(--kd-time-fast);
 }
+.range-tools .lui-et-entry:hover,
 .range-questions .ag-card:hover .ag-card-title { color: var(--kd-color-text-primary); }
-.range-questions .ag-card:hover .ag-card-icon { --kd-color-icon-primary: var(--kd-color-icon-secondary); }
+.range-questions .ag-card:hover { border-color: var(--kd-color-line-light); }
+.range-questions .ag-card .ag-card-icon { --kd-color-icon-primary: var(--kd-color-icon-secondary); }
 .lui-entry-tip.range-flip .lui-entry-submenu { left: auto; right: calc(100% + 8px); }
 .lui-entry-submenu::before { content: ''; position: absolute; inset: 0 100% 0 -10px; }
 .range-flip .lui-entry-submenu::before { inset: 0 -10px 0 100%; }

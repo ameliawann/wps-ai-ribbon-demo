@@ -575,7 +575,7 @@
   // 只扩展圈选入口，继续使用原版输入框及二级推荐。
   function mountRangeEntry(entry, ctx) {
     var logo = entry.querySelector('button'), items = chipsForContext(ctx);
-    var idle, dismiss, leave, request, gear, questions, caption;
+    var idle, pinned, leave, request, gear, questions, caption;
     var originalPosition = entry.style.cssText;
     function startRequest() {
       if (request) return request;
@@ -593,16 +593,15 @@
       clearTimeout(idle);
       document.removeEventListener('keydown', cancelIdle, true);
     }
-    function takeOver() {
-      clearTimeout(dismiss);
+    function cancelLeave() {
       clearTimeout(leave);
     }
     entry.dispose = function () {
       cancelIdle();
-      takeOver();
+      cancelLeave();
     };
     function collapse() {
-      takeOver();
+      cancelLeave();
       if (!gear) return;
       closeHoverTip();
       gear.remove();
@@ -617,13 +616,14 @@
       leave = setTimeout(function () {
         if (entry.matches(':hover, :focus-within')) return;
         if (hoverTipEl && hoverTipEl.matches(':hover, :focus-within')) return;
-        collapse();
+        if (pinned) closeHoverTip();
+        else collapse();
       }, 150);
     }
     logo.onclick = function () { openBar(ctx, '', { rangeRequest: startRequest() }); };
     function expand(automatic) {
       if (!entry.isConnected) return;
-      takeOver();
+      cancelLeave();
       if (gear) return;
       cancelIdle();
       var rect = entry.getBoundingClientRect();
@@ -640,8 +640,8 @@
       gear.onclick = function () {
         if (hoverTipEl) { closeHoverTip(); return; }
         showEntryTip(entry, '', scheduleLeave);
-        hoverTipEl.addEventListener('mouseenter', takeOver);
-        hoverTipEl.addEventListener('focusin', takeOver);
+        hoverTipEl.addEventListener('mouseenter', cancelLeave);
+        hoverTipEl.addEventListener('focusin', cancelLeave);
         hoverTipEl.addEventListener('focusout', scheduleLeave);
         var r = entry.getBoundingClientRect(), tip = hoverTipEl;
         var left = Math.min(r.left, innerWidth - tip.offsetWidth - 8);
@@ -649,7 +649,8 @@
         tip.style.top = (r.top > tip.offsetHeight + 14 ? r.top-tip.offsetHeight-6 : r.bottom+6)+'px';
         if (left + tip.offsetWidth + 232 > innerWidth) tip.classList.add('range-flip');
       };
-      if (automatic) dismiss = setTimeout(collapse, 5000);
+      // 延时展开在当前选区常驻，后续移入移出不改变触发来源。
+      pinned = automatic;
       var list = questions;
       startRequest().done.then(function (results) {
         if (!list.isConnected) return;
