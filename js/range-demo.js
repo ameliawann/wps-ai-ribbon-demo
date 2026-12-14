@@ -89,12 +89,24 @@
     const money=single && /金额|销售额|单价|价格/.test(h);
     const mixedMoney=money && unique(nonempty.map(v=>[v[0]?.match(/[¥￥]/)?.[0],v.includes(','),v.split('.')[1]?.length].join()))>1;
     if(!ids && !mixedMoney && values.length>=2 && values.every(numeric) && !titles.some(t=>/率|占比/.test(t))){
-      const nums=values.map(number), sum=nums.reduce((a,b)=>a+b,0);
-      const fmt=v=>v.toLocaleString('zh-CN',{maximumFractionDigits:2});
-      const field=single?h:'选区';
-      return [['求和',fmt(sum)],['平均值',fmt(sum/nums.length)],['计数',nums.length+' 个']].map(([label,result])=>({
-        label,prompt:'计算'+field+'的'+(label==='求和'?'合计':label==='计数'?'数值个数':label),title:label+'  '+result
-      }));
+      // 数值类只推荐操作，标题和输入框都不提前展示计算结果。
+      if(single && /单价|价格/.test(h)) return [
+        task('平均单价','计算平均'+h),
+        task('标记高低价','标出最高价和最低价'),
+        task('价格分布',doc.orderDemo?'按价格区间统计订单数':'按价格区间统计数量')
+      ];
+      if(single && h==='销量') return [
+        task('汇总销量','计算所选订单的总销量'),
+        task('高于均值','标出销量高于平均值的订单'),
+        task('销量排序','按销量从高到低排序')
+      ];
+      if(!single) return [
+        task('求和',data.length===1?'计算所选数值的合计':'分别计算每列的合计'),
+        task('平均值',data.length===1?'计算所选数值的平均值':'分别计算每列的平均值'),
+        task('标记极值',data.length===1?'标出最大值和最小值':'标出每列的最大值和最小值')
+      ];
+      const field=titles[0]||'所选数值';
+      return [task('求和','计算'+field+'的合计'),task('平均值','计算'+field+'的平均值'),task('标记异常','标出异常偏高或偏低的数值')];
     }
     if(values.length>=2 && values.every(dateKey)){
       const tasks=[task('按日汇总','按日期统计记录数'),task('日期排序','按日期从早到晚排序'),task('提取月份','提取日期中的年月')];
