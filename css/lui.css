@@ -613,9 +613,13 @@
 @media (max-width: 560px) { .lui-et-inline-chips { margin-left: 4px; } .lui-et-inline-chips .lui-chip { padding-left: 8px; padding-right: 8px; } }
 
 /* 1&2月：展开入口的按钮共用一个底，推荐卡片独立排列。 */
-.lui-tbl-btn.range-tools { display: flex; align-items: center; height: 28px; }
+.lui-tbl-btn.range-tools {
+  --range-icon-inset: 6px;
+  --range-icon-gap: 4px;
+  display: flex; align-items: center; height: 28px;
+}
 .range-tools .lui-et-entry {
-  width: auto; justify-content: flex-start; padding: 0 8px 0 6px; overflow: hidden;
+  width: auto; justify-content: flex-start; padding: 0 8px 0 var(--range-icon-inset); gap: var(--range-icon-gap); overflow: hidden;
   animation: range-widen .2s ease-out;
 }
 .range-tools .lui-et-entry svg { flex-shrink: 0; }
@@ -636,7 +640,9 @@
 }
 .range-questions.above { top: auto; bottom: 100%; padding: 0 0 6px; }
 .range-questions .ag-card {
-  font-family: inherit; margin: 0; padding: 6px 10px; gap: 6px;
+  font-family: inherit; margin: 0; gap: var(--range-icon-gap);
+  /* 卡片比入口多一层 1px 边框。 */
+  padding: 6px 10px 6px calc(var(--range-icon-inset) - 1px);
   box-shadow: var(--kd-box-shadow-middle);
 }
 /* 合并入口与推荐共用灰阶反馈，避免半块底色和链接色。 */
