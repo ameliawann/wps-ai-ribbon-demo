@@ -272,3 +272,92 @@
 .formula-list button { flex-direction:column; align-items:flex-start; margin-top:8px; width:100%; line-height:21px; }
 .formula-list button span+span { color:var(--kd-color-text-secondary); }
 .formula-output { background:var(--kd-color-fill-light); margin-top:8px; padding:8px 10px; border-radius:6px; overflow-wrap:anywhere; }
+
+/* 条件格式提问面板 */
+.et-range-format .kd-modal-content { width:600px; padding:20px; border:0; }
+.et-range-format .kd-modal-header { height:24px; padding:0; }
+.et-range-format .kd-modal-title { font-size:16px; }
+.et-range-format .kd-modal-body-wrap { padding:0; }
+.et-range-format .et-legacy-composer { display:block; margin:16px 0; }
+.et-range-format .kd-input .kd-input-wrap {
+  position:relative; height:47px; border-radius:5px; padding:0 10px;
+  border-color:var(--kd-color-line-regular)!important; box-sizing:border-box;
+}
+.et-range-format .kd-input-wrap::after {
+  content:''; position:absolute; left:2px; right:2px; bottom:-1px; height:2px;
+  background:linear-gradient(90deg,#ffb655,#ff61fa,#c494ff,#5dcbff);
+}
+.et-range-format .kd-input-inner { font-size:13px; }
+.et-range-format .et-legacy-composer button svg { display:none; }
+.et-range-format .et-legacy-composer button::after {
+  content:''; width:16px; height:16px; background:#8052ff;
+  clip-path:polygon(0 0,100% 50%,0 100%,15% 58%,67% 50%,15% 42%);
+}
+.et-range-format .et-legacy-example-heading { font-size:12px; margin:0 0 5px 4px; height:24px; }
+.et-range-format .et-legacy-example-heading svg { width:12px; height:12px; }
+.et-range-format .et-legacy-examples { margin:0; }
+.et-range-format .et-legacy-example { height:30px; padding:0 14px; font-size:12px; gap:12px; border-radius:4px; border-color:var(--kd-color-line-light); }
+.et-range-format .et-legacy-category { color:var(--kd-color-text-tertiary); }
+
+/* 翻译的分析态和数据预览共享一个浮层。 */
+.et-service-dialog.et-translation {
+  width:562px; padding:0 20px; border:1px solid var(--kd-color-line-regular); border-radius:12px;
+  --tr-purple:#8052ff;
+}
+.et-translation::backdrop { background:transparent; }
+.et-translation header,.et-translation footer,.tr-loading {
+  display:flex; align-items:center; justify-content:space-between;
+}
+.et-translation header { height:49px; }
+.et-translation header button { margin-right:2px; color:var(--kd-color-icon-secondary); }
+.et-translation textarea,.tr-options select {
+  width:100%; box-sizing:border-box; font:inherit; padding:8px 10px; color:var(--kd-color-text-primary);
+  background:var(--kd-color-fill-base); border:1px solid var(--kd-color-line-regular); border-radius:6px; outline-color:var(--tr-purple);
+}
+.et-translation textarea { display:block; resize:vertical; }
+.et-translation footer { height:50px; color:var(--kd-color-text-secondary); }
+.et-translation .tr-primary { background:var(--tr-purple); height:28px; color:white; border-radius:6px; padding:0 16px; }
+.et-translation .tr-primary:hover { background:#7042e8; }
+.et-translation .tr-primary:disabled { opacity:.45; cursor:default; }
+.tr-loading { justify-content:flex-start; gap:6px; height:64px; border-top:1px solid var(--kd-color-line-light); }
+.tr-loading i {
+  width:16px; height:16px; border-radius:50%; background:conic-gradient(#6040ff,#f58bff,#ffbd85,#6040ff);
+  mask:radial-gradient(circle,transparent 6px,black 7px); animation:tr-spin .9s linear infinite;
+}
+@keyframes tr-spin { to { transform:rotate(360deg); } }
+.tr-loading button { margin-left:auto; gap:6px; color:var(--kd-color-text-secondary); padding:4px 8px; }
+.tr-loading button span { border-radius:50%; border:1px solid currentColor; padding:4px; }
+.tr-loading button span::after { content:''; display:block; width:4px; height:4px; background:currentColor; }
+.tr-options { background:var(--kd-color-fill-light); border-radius:8px; padding:12px; color:var(--kd-color-text-secondary); font-size:12px; }
+.tr-options em { color:var(--kd-color-error-normal); font-style:normal; }
+.tr-options select { display:block; height:32px; margin-top:4px; padding:0 10px; font-size:13px; }
+.tr-options .tr-again { margin:16px 0 0 auto; height:28px; padding:0 8px; gap:4px; color:var(--tr-purple); font-size:13px; --kd-color-icon-primary:var(--tr-purple); }
+.tr-caption { margin:16px 0 4px; font-size:12px; color:var(--kd-color-text-secondary); }
+.tr-table { overflow:hidden; border-radius:8px; border:1px solid var(--kd-color-line-regular); }
+.tr-table table { width:100%; border-collapse:collapse; table-layout:fixed; }
+.tr-table th,.tr-table td { height:40px; padding:0 12px; text-align:left; font-size:12px; font-weight:400; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.tr-table td { border-top:1px solid var(--kd-color-line-light); }
+.tr-table :is(td,th)+:is(td,th) { border-left:1px solid var(--kd-color-line-light); }
+.tr-table :is(td,th):first-child { width:55px; color:var(--kd-color-text-secondary); }
+.tr-table :is(td,th):nth-child(2) { width:35%; }
+.et-translation footer label { color:var(--kd-color-text-tertiary); display:flex; gap:4px; align-items:center; }
+.tr-note:not(:empty) { margin-top:8px; color:var(--kd-color-text-secondary); font-size:12px; }
+
+.et-range-format .et-legacy-actions { margin-right:8px; }
+.et-range-format .et-legacy-heading .et-legacy-icon { position:relative; width:16px; height:16px; }
+.et-range-format .et-legacy-heading svg { display:none; }
+.et-range-format .et-legacy-heading .et-legacy-icon::before,
+.et-range-format .et-legacy-heading .et-legacy-icon::after {
+  content:''; position:absolute; inset:2px 0;
+  background:linear-gradient(125deg,#112cff 20%,#66b6ff 80%);
+  clip-path:polygon(0 100%,34% 0,69% 0,35% 100%);
+}
+.et-range-format .et-legacy-heading .et-legacy-icon::after {
+  background:linear-gradient(145deg,#6047fe 48%,#ff898d 90%); clip-path:polygon(48% 50%,82% 50%,100% 100%,66% 100%);
+}
+.tr-options label { display:block; position:relative; }
+.tr-options select { appearance:none; padding-right:28px; cursor:pointer; }
+.tr-options label::after {
+  content:''; position:absolute; right:15px; bottom:14px; width:5px; height:5px;
+  border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); pointer-events:none;
+}

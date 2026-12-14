@@ -57,8 +57,8 @@
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
+    if (name === 'AI 条件格式') layer.classList.add('et-range-format');
     if (draft) {
-      layer.classList.add('et-range-format');
       input.value = draft;
       sync();
     }
@@ -177,10 +177,108 @@
     dialog.showModal();
     fill(prompt);
   }
+  // 模拟服务使用销售订单中的英文备注。仅在确认应用后修改当前工作簿。
+  const translations = new Map([
+    ['ship today',['今天发货','本日発送']],
+    ['gift wrap',['礼品包装','ギフト包装']],
+    ['call first',['请先致电','先に電話してください']],
+    ['send invoice',['请寄送发票','請求書を送付してください']],
+    ['no rush',['无需加急','急ぎません']],
+    ['check stock',['核对库存','在庫を確認してください']]
+  ]);
+
+  function translateDialog(item, ctx, prompt, tab) {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'et-service-dialog et-translation';
+    dlg.setAttribute('aria-label','AI 翻译');
+    dlg.innerHTML = `<header><strong>AI 翻译</strong><button aria-label="关闭弹窗" class="kd-modal-close">${icon('symbol_cross_two')}</button></header>
+      <section class="tr-body"></section>`;
+    const body = dlg.querySelector('section');
+    const get = selector => body.querySelector(selector);
+    let timer, language = '中文', step, draft = prompt;
+    const records = [];
+    const {r1,c1,r2,c2}=ctx.range;
+    for(let r=r1;r<=r2;r++) {
+      if(tab.doc.marks[r]==='header') continue;
+      for(let c=c1;c<=c2;c++) {
+        const addr=String.fromCharCode(65+c)+r, source=tab.doc.cells[addr];
+        if(source) records.push({r,c,addr,source});
+      }
+    }
+    function compose() {
+      clearTimeout(timer);
+      step='compose';
+      body.innerHTML=`<form><textarea aria-label="AI 翻译需求" rows="2"></textarea>
+        <footer><span>${esc(ctx.a1)} · ${records.length} 个单元格</span><button class="tr-primary" type="submit">开始翻译</button></footer></form>`;
+      const input=get('textarea');
+      input.value=draft;
+      input.oninput=()=>{ draft=input.value; get('button').disabled=!draft.trim(); };
+      get('form').onsubmit=e=>{
+        e.preventDefault();
+        if (!draft.trim()) return;
+        language=/日语|日文/.test(draft)?'日语':'中文';
+        analyze();
+      };
+      input.focus();
+    }
+    function analyze() {
+      clearTimeout(timer);
+      step='loading';
+      body.innerHTML=`<div class="tr-loading" role="status"><i></i>正在分析...<button><span></span>停止 Esc</button></div>`;
+      get('button').onclick=compose;
+      timer=setTimeout(preview,1200);
+    }
+    function preview() {
+      step='preview';
+      const results=records.map(({source})=>translations.get(String(source).trim().toLowerCase())?.[language==='中文'?0:1]);
+      const unsupported=results.some(v=>!v);
+      body.innerHTML=`<div class="tr-options"><label>目标翻译语言 <em>*</em>
+        <select aria-label="目标翻译语言"><option>中文</option><option>日语</option></select></label>
+        <button class="tr-again">${icon('refresh')}重新生成</button></div>
+        <div class="tr-caption">预览前 ${Math.min(3,records.length)} 条数据</div>
+        <div class="tr-table"><table><thead><tr><th></th><th>数据源</th><th>翻译结果</th></tr></thead>
+        <tbody>${records.slice(0,3).map(({addr,source},i)=>'<tr><td>'+esc(addr)+'</td><td>'+esc(String(source))+'</td><td>'+esc(results[i]||'暂无译文')+'</td></tr>').join('')}</tbody></table></div>
+        <div role="status" class="tr-note"></div>
+        <footer><label><input type="checkbox" disabled> 执行结果保留思考过程</label><button class="tr-primary">应用</button></footer>`;
+      const select=get('select'), apply=get('.tr-primary'), note=get('.tr-note');
+      select.value=language;
+      select.onchange=()=>{
+        language=select.value;
+        apply.disabled=true;
+        note.textContent='请重新生成所选语言的译文';
+      };
+      get('.tr-again').onclick=analyze;
+      if(unsupported) {
+        note.textContent='演示仅支持订单表中预置的英文备注。';
+        apply.disabled=true;
+      }
+      const bilingual=item.label==='双语对照'||/保留原文|双语|对照/.test(draft);
+      apply.onclick=()=>{
+        // 保留相邻列以及选区中的表头和空白单元格。
+        const rows=Array.from({length:r2-r1+1},(_,i)=>Array.from({length:c2-c1+1},(_,j)=>
+          tab.doc.cells[String.fromCharCode(65+c1+j)+(r1+i)]||''));
+        records.forEach(({r,c,source},i)=>{rows[r-r1][c-c1]=bilingual?source+' / '+results[i]:results[i];});
+        EditorAPI.apply(tab.id,{type:'et.fillRange',anchor:ctx.a1Start,rows});
+        dlg.close();
+      };
+    }
+    dlg.querySelector('header button').onclick=()=>dlg.close();
+    dlg.oncancel=e=>{if(step==='loading'){e.preventDefault();compose();}};
+    dlg.onclose=()=>{
+      clearTimeout(timer);
+      dlg.remove();
+      if(App.activeId===tab.id) LUI.onTblRangeSel(tab);
+    };
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    compose();
+  }
+
   window.EtSelectionService = {
     open(item,ctx,prompt,tab) {
       if (item.service === 'formula') return formulaDialog(ctx,prompt,tab);
-      open(item.service === 'format' ? 'AI 条件格式' : 'AI 翻译',null,prompt);
+      if (item.service === 'translate') return translateDialog(item,ctx,prompt,tab);
+      open('AI 条件格式',null,prompt);
       layer.restoreEntry = () => { if (App.activeId === tab.id) LUI.onTblRangeSel(tab); };
     }
   };
