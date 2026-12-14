@@ -223,3 +223,52 @@
 .et-legacy-status { font-size: var(--kd-font-size-sub-base); color: var(--kd-color-text-secondary); line-height: var(--kd-line-height-base); margin: 8px 0 12px; overflow-wrap: anywhere; }
 .et-legacy-layer button:focus-visible { outline: 1px solid var(--kd-color-line-public); outline-offset: 2px; }
 @media (max-width: 560px) { .et-legacy-examples { grid-template-columns: minmax(0,1fr); } }
+
+/* 圈选推荐的服务入口 */
+.et-range-format .kd-modal-wrap { background: rgba(0,0,0,.22); }
+.et-range-format .kd-modal-content { width: 540px; background: var(--kd-color-fill-base); }
+.et-range-format .et-legacy-composer button:not(:disabled) { color: var(--kd-color-public-normal); }
+.et-service-dialog {
+  position:fixed; inset:0; box-sizing:border-box; width:480px; max-width:calc(100vw - 32px);
+  max-height:calc(100vh - 32px); overflow:auto; margin:auto; padding:16px;
+  border:0; border-radius:8px; box-shadow:var(--kd-box-shadow-extra-large);
+  background:var(--kd-color-fill-base); color:var(--kd-color-text-primary);
+  font:inherit; font-size:13px; line-height:22px;
+}
+.et-service-dialog::backdrop { background:rgba(0,0,0,.24); }
+.et-service-dialog [hidden] { display:none!important; }
+.et-service-dialog button {
+  display:flex; align-items:center; border:0; background:transparent; font:inherit; color:inherit;
+  cursor:pointer; padding:0; text-align:left; border-radius:4px;
+}
+.et-service-dialog button:hover { background:var(--kd-color-state-hover); }
+.et-service-dialog button:focus-visible { outline:1px solid var(--kd-color-line-public); }
+.formula-field {
+  position:relative; height:80px; box-sizing:border-box; border:1px solid var(--kd-color-line-regular);
+  border-radius:10px; padding:10px 42px 10px 10px;
+}
+.formula-field textarea {
+  display:block; width:100%; height:100%; padding:0; border:0; outline:0;
+  resize:none; font:inherit; color:inherit; background:transparent;
+}
+.formula-hint { position:absolute; top:10px; left:10px; color:var(--kd-color-text-tertiary); pointer-events:none; }
+.formula-hint span { border:1px solid var(--kd-color-line-public); padding:1px 3px; border-radius:4px; font-size:12px; }
+.formula-field button { position:absolute; right:10px; bottom:8px; justify-content:center; width:28px; height:28px; color:rgba(var(--kd-color-blue-6),1); }
+.formula-field button:disabled { opacity:.35; cursor:default; }
+.formula-examples,.formula-extra { display:flex; gap:6px; align-items:center; margin-top:12px; flex-wrap:wrap; }
+.formula-examples button,.formula-extra button {
+  background:var(--kd-color-fill-light); font-size:12px; padding:0 7px; color:var(--kd-color-text-secondary);
+}
+.formula-examples [data-more],.formula-examples [data-fold] { background:transparent; }
+.formula-examples [data-fold] { margin-left:auto; padding:0 2px; }
+.formula-examples [aria-expanded=false] svg { transform:rotate(180deg); }
+.formula-history { margin-top:15px; }
+.formula-history button { width:100%; height:34px; gap:12px; justify-content:space-between; }
+.formula-history span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.formula-history time { color:var(--kd-color-text-tertiary); font-size:12px; flex-shrink:0; }
+.formula-history [data-history] { color:var(--kd-color-text-secondary); font-size:12px; }
+.formula-list { margin-top:14px; padding-top:11px; border-top:1px solid var(--kd-color-line-regular); }
+.formula-list small { color:var(--kd-color-text-secondary); margin-left:8px; font-size:12px; }
+.formula-list button { flex-direction:column; align-items:flex-start; margin-top:8px; width:100%; line-height:21px; }
+.formula-list button span+span { color:var(--kd-color-text-secondary); }
+.formula-output { background:var(--kd-color-fill-light); margin-top:8px; padding:8px 10px; border-radius:6px; overflow-wrap:anywhere; }

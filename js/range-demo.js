@@ -37,7 +37,12 @@
   const number=v=>Number(v.replace(/,/g,''));
   const identifier=h=>/编号|订单号|单号|手机|电话|邮编|证件|编码|身份证|工号|ID/i.test(h);
   const unique=a=>new Set(a).size;
-  const task=(label,prompt,actions)=>({label,prompt,subs:actions?.map(([label,prompt])=>({label,prompt}))});
+  // 路由随候选任务传递，不从用户输入或提示词猜测。
+  const formula = new Set(['汇总销量','求和','平均单价','平均值','计算均值','汇总金额','填充公式','分类计数','按日汇总']);
+  const format = new Set(['高于均值','标记高低价','标记极值','标记异常','标记重复','标记空白']);
+  const translate = new Set(['翻译中文','双语对照']);
+  const service = label => formula.has(label) ? 'formula' : format.has(label) ? 'format' : translate.has(label) ? 'translate' : 'sidebar';
+  const task=(label,prompt,actions)=>({label,prompt,service:service(label),subs:actions?.map(([label,prompt])=>({label,prompt}))});
   const create=task('新建表格','在选区新建【用途】表格');
   const style=task('美化表格','统一表头、边框和列宽');
   const textTasks=[task('批量修改','批量替换【指定内容】'),task('删除清理','清理多余空格和空行'),task('填充录入','按【规则】填入缺失内容')];

@@ -394,6 +394,7 @@
      wps 内嵌表格：bindWps 区选 mouseup 后调用（tab.doc.tblSel 已写）；
      et：bindEt 的 document mouseup 落定后调用（读 tab.doc.selRange）。 */
   LUI.onTblRangeSel = function (tab) {
+    if (document.querySelector('.et-service-dialog[open], .et-legacy-layer')) return;
     if (!cur || cur.tab !== tab || playing || barEl) return; // 输入框已开：不再出/重建按钮
     if (tab.type === 'et' && (!storedOn(ET_ENTRY_SETTING) || !window.Agent)) return;
     /* ↑ 不再要求侧边栏展开：侧边栏收起时也要有入口，点了照样出画布输入框，发完再把侧边栏带出来。 */
@@ -619,7 +620,28 @@
     }
   }
 
-  // 只扩展圈选入口，继续使用原版输入框及二级推荐。
+  // 仅推荐项进入对应服务。直接点击 AI 编辑仍打开画布输入框。
+  function routeTask(ctx, item) {
+    const tab = cur.tab;
+    const query = (item.prompt || item.label).replace(/[。！？]+$/, '');
+    const range = ctx.a1;
+    const templates = {
+      '汇总销量': '请计算 ' + range + ' 中所有订单的总销量。',
+      '高于均值': '请在 ' + range + ' 中标出销量高于该选区平均值的订单。',
+      '平均单价': '请计算 ' + range + ' 中的平均单价。',
+      '翻译中文': '请将 ' + range + ' 中的英文备注翻译成中文。',
+      '双语对照': '请将 ' + range + ' 中的英文备注翻译成中文，并保留原文对照。'
+    };
+    const prompt = templates[item.label] || '请在 ' + range + ' 中' + query + '。';
+    closeFloats('handoff');
+    if (item.service && item.service !== 'sidebar') {
+      EtSelectionService.open(item, ctx, prompt, tab);
+      return;
+    }
+    if (!Agent.isOpen()) Agent.toggle();
+    Agent.fillEtSuggestion(tab.id, prompt);
+  }
+
   function mountRangeEntry(entry, ctx) {
     var logo = entry.querySelector('button'), items = chipsForContext(ctx);
     var idle, pinned, leave, request, gear, questions, caption;
@@ -717,7 +739,7 @@
         results.slice(0,3).forEach(function (item) {
           var button = el('<button type="button" class="ag-card"><span class="ag-card-icon">'+
             etCanvasIcon('ai_edit')+'</span><span class="ag-card-title">'+esc(item.title || item.prompt)+'</span></button>');
-          button.onclick = function () { openBar(ctx, item.prompt); };
+          button.onclick = function () { routeTask(ctx, item); };
           list.appendChild(button);
         });
         list.hidden = false;
@@ -987,6 +1009,10 @@
     box.addEventListener('mousedown', function (e) { e.preventDefault(); });
     box.addEventListener('click', function (e) {
       var button = e.target.closest('[data-i]'); if (!button) return;
+      if (ctx.rangeTasks && ctx.type === 'cells') {
+        routeTask(ctx, chips[+button.getAttribute('data-i')]);
+        return;
+      }
       input.value = chips[+button.getAttribute('data-i')].prompt || chips[+button.getAttribute('data-i')].label;
       input.dispatchEvent(new Event('input')); input.focus(); input.setSelectionRange(input.value.length,input.value.length);
     });
