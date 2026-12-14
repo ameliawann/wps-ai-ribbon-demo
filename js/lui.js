@@ -575,17 +575,28 @@
   // 只扩展圈选入口，继续使用原版输入框及二级推荐。
   function mountRangeEntry(entry, ctx) {
     var logo = entry.querySelector('button'), items = chipsForContext(ctx);
-    var idle, loading, rotation, index = 0;
+    var idle, rotation, request, index = 0;
+    function startRequest() {
+      if (request) return request;
+      // 模拟模型响应。入口和输入框共享同一个请求，切换形态不重启。
+      request = { pending: true };
+      request.done = new Promise(function (resolve) {
+        setTimeout(function () {
+          request.pending = false;
+          resolve(items);
+        }, 1000);
+      });
+      return request;
+    }
     function cancelIdle() {
       clearTimeout(idle);
       document.removeEventListener('keydown', cancelIdle, true);
     }
     entry.dispose = function () {
       cancelIdle();
-      clearTimeout(loading);
       clearInterval(rotation);
     };
-    logo.onclick = function () { openBar(ctx, ''); };
+    logo.onclick = function () { openBar(ctx, '', { rangeRequest: startRequest() }); };
     function expand() {
       if (!entry.isConnected || entry.classList.contains('range-tools')) return;
       cancelIdle();
@@ -597,18 +608,17 @@
       }
       entry.classList.add('range-tools');
       logo.insertAdjacentHTML('beforeend', '<span>AI 编辑</span>');
-      var task = el('<button type="button" class="range-task" aria-label="正在推荐" aria-busy="true" disabled><span></span></button>');
+      var task = el('<button type="button" class="range-task"></button>');
       var gear = el('<button type="button" aria-label="设置" title="设置"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.7 2.8 2 .9 2.6-1.2 2 3.5-2.1 2v4l2.1 2-2 3.5-2.6-1.2-2 .9L14 22h-4l-.7-2.8-2-.9-2.6 1.2-2-3.5 2.1-2v-4L2.7 8l2-3.5 2.6 1.2 2-.9Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>');
-      entry.append(task, gear);
+      entry.appendChild(gear);
       gear.onclick = showEtSettings;
       task.onclick = function () { openBar(ctx, items[index].prompt); };
       function showTask() {
         task.replaceChildren(el('<span>'+esc(items[index].label)+'</span>'));
       }
-      loading = setTimeout(function () {
-        task.disabled = false;
-        task.removeAttribute('aria-busy');
-        task.removeAttribute('aria-label');
+      startRequest().done.then(function () {
+        if (!entry.isConnected) return;
+        entry.insertBefore(task, gear);
         showTask();
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         rotation = setInterval(function () {
@@ -616,7 +626,7 @@
           index = (index + 1) % items.length;
           showTask();
         }, 3000);
-      }, 1000);
+      });
     }
     entry.onmouseenter = logo.onfocus = expand;
     idle = setTimeout(expand, 5000);
@@ -802,7 +812,23 @@
     });
     sendBtn.addEventListener('click', function () { if (input.value.trim()) submit(ctx, input.value.trim()); });
 
-    if (chips) paintChips(barEl.querySelector('.lui-chips'), chips, ctx, input, sendBtn);
+    if (chips && opts.rangeRequest && opts.rangeRequest.pending) {
+      var box = barEl.querySelector('.lui-chips');
+      barEl.classList.add('has-recommendations');
+      box.setAttribute('aria-busy', 'true');
+      box.innerHTML = '<div class="lui-chip-list">'+chips.map(function () {
+        return '<span class="range-placeholder" aria-hidden="true"></span>';
+      }).join('')+'</div>';
+      function syncEmpty() { box.closest('.lui-bar').classList.toggle('is-empty', !input.value.trim()); }
+      syncEmpty();
+      input.addEventListener('input', syncEmpty);
+      opts.rangeRequest.done.then(function (results) {
+        if (!box.isConnected) return;
+        input.removeEventListener('input', syncEmpty);
+        box.removeAttribute('aria-busy');
+        paintChips(box, results, ctx, input, sendBtn);
+      });
+    } else if (chips) paintChips(barEl.querySelector('.lui-chips'), chips, ctx, input, sendBtn);
     if (etComposer) {
       var panel = barEl, add = panel.querySelector('.lui-et-add'), fileInput = panel.querySelector('.lui-et-file-input');
       if (!chips) panel.classList.toggle('is-empty', !input.value.trim());

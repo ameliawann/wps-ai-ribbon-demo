@@ -624,23 +624,34 @@
   box-shadow: var(--kd-box-shadow-middle); color: var(--kd-color-icon-secondary);
   cursor: pointer; font: inherit; font-size: var(--kd-font-size-small); overflow: hidden;
 }
-.range-tools > button:hover { background: var(--kd-color-fill-base); color: var(--kd-color-text-ai); }
+.range-tools > button:hover {
+  background: linear-gradient(var(--kd-color-state-hover), var(--kd-color-state-hover)), var(--kd-color-fill-base);
+}
 .range-tools .lui-et-entry {
   width: 80px; justify-content: flex-start; padding-left: 6px;
   color: var(--kd-color-text-primary); animation: range-widen .2s ease-out;
 }
 .range-tools .lui-et-entry svg { flex-shrink: 0; }
 .range-tools .range-task { width: 76px; color: var(--kd-color-text-primary); }
-.range-tools > button:not(:first-child) { animation: range-appear .16s .12s backwards; }
-.range-task:disabled { cursor: wait; }
-.range-task:disabled span {
-  width: 52px; height: 10px; border-radius: var(--kd-border-radius-middle);
+.range-tools > button:last-child { animation: range-appear .16s .12s backwards; }
+.range-tools .range-task { animation: range-insert .24s ease-out; white-space: nowrap; min-width: 0; }
+.range-tools .range-task span { animation: range-appear .18s ease-out; }
+@keyframes range-insert {
+  from { width: 0; margin-inline-end: -6px; opacity: 0; }
+  to { width: 76px; margin-inline-end: 0; opacity: 1; }
+}
+.lui-et-inline-chips .range-placeholder {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 76px; height: 28px; border-radius: var(--kd-border-radius-circle);
+  background: var(--kd-color-fill-light);
+}
+.range-placeholder::after {
+  content: ''; width: 52px; height: 10px; border-radius: var(--kd-border-radius-middle);
   background: var(--kd-color-line-regular); animation: range-pulse .5s alternate infinite;
 }
-.range-task:enabled span { animation: range-appear .18s ease-out; }
 @keyframes range-widen { from { width: 28px; } }
 @keyframes range-appear { from { opacity: 0; transform: translateY(3px); } }
 @keyframes range-pulse { to { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) {
-  .range-tools > button, .range-tools > button span { animation: none !important; }
+  .range-placeholder::after, .range-tools > button, .range-tools > button span { animation: none !important; }
 }
