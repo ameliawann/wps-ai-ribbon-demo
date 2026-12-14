@@ -679,3 +679,12 @@
 @media (prefers-reduced-motion: reduce) {
   .range-placeholder::after, .range-tools > button, .range-questions:not([hidden]) { animation: none !important; }
 }
+
+/* 演示订单使用等宽列，保持拖选坐标与网格同步。 */
+.et-grid.order-demo [data-c] { min-width: 104px; width: 104px; }
+.et-grid.order-demo td[data-c] { white-space: pre; }
+.et-grid.order-demo td.et-mark-header[data-c] {
+  background: var(--kd-color-fill-light); color: var(--kd-color-text-primary);
+  font-weight: var(--kd-font-weight-bold);
+}
+.et-grid.order-demo td:is([data-c="3"],[data-c="4"],[data-c="5"],[data-c="10"],[data-c="11"],[data-c="12"]):not(.et-mark-header) { text-align: right; }

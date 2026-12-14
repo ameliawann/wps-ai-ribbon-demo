@@ -117,7 +117,8 @@
 
   // 调试深链：index.html#open=wpp 直接新建并打开对应组件（演示/截图用）
   var m = location.hash.match(/open=(wps|et|wpp|pdf)/);
-  if (m) App.newDoc(m[1]);
+  if (m && m[1] === 'et' && !/new=1/.test(location.hash)) App.openDoc('et', RangeDemo.name);
+  else if (m) App.newDoc(m[1]);
   // 调试深链：index.html#new=1 直接弹出新建浮窗
   if (/new=1/.test(location.hash)) Home.openNewDoc();
 })();

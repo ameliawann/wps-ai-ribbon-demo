@@ -138,6 +138,7 @@
           row.forEach(function (v, ci) { m.cells[etAddr(ri + 1, ci)] = v; });
         });
         m.marks[1] = 'header';
+        if (name === RangeDemo.name) { m.marks[16] = 'header'; m.orderDemo = true; }
         if (seed.chart) m.chart = JSON.parse(JSON.stringify(seed.chart));
       }
       return m;
@@ -502,7 +503,7 @@
       var mark = m.marks[r] ? 'et-mark-' + m.marks[r] : '';
       body += '<tr><td class="row-head ' + mark + '" data-r="' + r + '">' + r + '</td>';
       for (var c2 = 0; c2 < ET_COLS; c2++) {
-        var cls = mark;
+        var cls = m.orderDemo && mark === 'et-mark-header' && !m.cells[etAddr(r,c2)] ? '' : mark;
         if (m.sel.r === r && m.sel.c === c2) cls += ' cell-active';
         var st = m.cellStyles[etAddr(r, c2)]; // AI 语义样式（et.styleRange）
         if (st) {
@@ -522,12 +523,12 @@
         '<span class="et-fx">' + icon('magnifier', 16) + ' fx</span>' +
         '<input class="et-fx-input" spellcheck="false" value="' + esc(m.cells[etAddr(m.sel.r, m.sel.c)] || '') + '">' +
       '</div>' +
-      '<div class="et-grid-wrap" tabindex="-1"><table class="et-grid">' + head + body + '</table>' +
+      '<div class="et-grid-wrap" tabindex="-1"><table class="et-grid' + (m.orderDemo ? ' order-demo' : '') + '">' + head + body + '</table>' +
         '<div class="et-range-border" hidden></div>' + // 区选外框（品牌色描边），bindEt 里按 selRange 定位
         etChartHtml(m) +
       '</div>' +
       '<div class="et-sheet-bar">' +
-        '<span class="sheet-tab">Sheet1</span>' +
+        '<span class="sheet-tab">' + (m.orderDemo ? '销售订单' : 'Sheet1') + '</span>' +
         '<span class="sheet-add">' + icon('insert', 16) + '</span>' +
       '</div>' +
     '</div>' +

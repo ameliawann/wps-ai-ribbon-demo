@@ -236,6 +236,10 @@
     ]
   };
   function chipsForContext(ctx) {
+    if (cur.tab.type === 'et' && ctx.type === 'cells' && ctx.range && window.EtExperts && EtExperts.canvasV2()) {
+      if (!ctx.rangeTasks) ctx.rangeTasks = RangeDemo.recommend(cur.tab.doc, ctx, ET_CONTEXT_CHIPS.cells);
+      return ctx.rangeTasks;
+    }
     if (cur.tab.type === 'et' && ET_CONTEXT_CHIPS[ctx.type]) return ET_CONTEXT_CHIPS[ctx.type];
     return baseChipsForContext(ctx);
   }
@@ -401,6 +405,14 @@
     }
     if (!cell) return;
     var rect = cell.getBoundingClientRect();
+    if (tab.type === 'et' && window.EtExperts && EtExperts.canvasV2()) {
+      var wrap = cell.closest('.et-grid-wrap').getBoundingClientRect();
+      if (rng.r2 === 100 || rng.c2 === 23) {
+        var anchor = cur.root.querySelector('td[data-r="' + rng.r1 + '"][data-c="' + rng.c1 + '"]').getBoundingClientRect();
+        rect = {right: Math.min(rng.c2 === 23 ? anchor.right : rect.right, wrap.right-48),
+                bottom: Math.min(rng.r2 === 100 ? anchor.bottom : rect.bottom, wrap.bottom-48), top:anchor.top};
+      }
+    }
     /* 表格圈选入口固定为灵犀头像，独立打开画布输入框。 */
     tblBtnEl = el('<div class="lui-tbl-btn' + (tab.type === 'et' ? ' lui-et-tbl-btn' : '') + '">' + (tab.type === 'et' ? etIconEntryHtml() : aiEntryHtml()) + '</div>');
     document.body.appendChild(tblBtnEl);
@@ -673,7 +685,7 @@
         if (!list.isConnected) return;
         results.slice(0,3).forEach(function (item) {
           var button = el('<button type="button" class="ag-card"><span class="ag-card-icon">'+
-            etCanvasIcon('ai_edit')+'</span><span class="ag-card-title">'+esc(item.prompt)+'</span></button>');
+            etCanvasIcon('ai_edit')+'</span><span class="ag-card-title">'+esc(item.title || item.prompt)+'</span></button>');
           button.onclick = function () { openBar(ctx, item.prompt); };
           list.appendChild(button);
         });
