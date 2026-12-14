@@ -138,7 +138,12 @@
           row.forEach(function (v, ci) { m.cells[etAddr(ri + 1, ci)] = v; });
         });
         m.marks[1] = 'header';
-        if (name === RangeDemo.name) { m.marks[16] = 'header'; m.orderDemo = true; }
+        if (name === RangeDemo.name) {
+          m.marks[16] = 'header';
+          m.orderDemo = true;
+          m.sel = {r:2, c:3};
+          m.selRange = {r1:2, c1:3, r2:6, c2:3};
+        }
         if (seed.chart) m.chart = JSON.parse(JSON.stringify(seed.chart));
       }
       return m;

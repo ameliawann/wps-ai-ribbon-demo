@@ -265,6 +265,7 @@
     // 决策条恢复：切 tab 再切回，pendingAi 高亮随渲染重建，决策条按标志位补挂
     if (tab.doc && tab.doc.pendingAi && tab.doc.luiDecision) showDecision();
     if (tab.type === 'et' && window.Agent) { // 侧边栏收起时也要：入口照常补建
+      syncEntryRecovery();
       setTimeout(function () { if (cur && cur.tab === tab) LUI.onTblRangeSel(tab); }, 0);
     }
   };
@@ -342,7 +343,19 @@
       if (!sel.rangeCount || sel.isCollapsed) closeMenu();
     });
     // 滚动/缩放：入口重算；输入框保持并吸附在新的可视区内。
-    window.addEventListener('scroll', function () {
+    function repositionSelection() {
+      if (!cur || cur.tab.type !== 'et' || !cur.tab.doc.selRange || barEl) return;
+      closeTblBtn();
+      LUI.onTblRangeSel(cur.tab);
+    }
+    window.addEventListener('scroll', function (event) {
+      if (cur && cur.tab.type === 'et' && !barEl) {
+        if (event.target === cur.root.querySelector('.et-grid-wrap')) {
+          closeObjMenu();
+          repositionSelection();
+        }
+        return;
+      }
       closeMenu(); closeObjMenu(); closeTblBtn();
       if (barEl && cur && cur.tab.type === 'et') {
         var ctx = Editors.getContext(cur.tab);
@@ -350,6 +363,7 @@
       }
     }, true);
     window.addEventListener('resize', function () {
+      repositionSelection();
       if (barEl && barCtx) { if (barCtx.type === 'chart') placeChartBar(barEl, barCtx.rect); else placeFixed(barEl, barCtx.rect, false); }
     });
   }
@@ -407,11 +421,13 @@
     var rect = cell.getBoundingClientRect();
     if (tab.type === 'et' && window.EtExperts && EtExperts.canvasV2()) {
       var wrap = cell.closest('.et-grid-wrap').getBoundingClientRect();
-      if (rng.r2 === 100 || rng.c2 === 23) {
-        var anchor = cur.root.querySelector('td[data-r="' + rng.r1 + '"][data-c="' + rng.c1 + '"]').getBoundingClientRect();
-        rect = {right: Math.min(rng.c2 === 23 ? anchor.right : rect.right, wrap.right-48),
-                bottom: Math.min(rng.r2 === 100 ? anchor.bottom : rect.bottom, wrap.bottom-48), top:anchor.top};
-      }
+      var anchor = cur.root.querySelector('td[data-r="' + rng.r1 + '"][data-c="' + rng.c1 + '"]').getBoundingClientRect();
+      if (rect.right <= wrap.left || rect.bottom <= wrap.top || anchor.left >= wrap.right || anchor.top >= wrap.bottom) return;
+      rect = {
+        right: Math.max(wrap.left, Math.min(rng.c2 === 23 ? anchor.right : rect.right, wrap.right-48)),
+        bottom: Math.max(wrap.top, Math.min(rng.r2 === 100 ? anchor.bottom : rect.bottom, wrap.bottom-48)),
+        top: anchor.top
+      };
     }
     /* 表格圈选入口固定为灵犀头像，独立打开画布输入框。 */
     tblBtnEl = el('<div class="lui-tbl-btn' + (tab.type === 'et' ? ' lui-et-tbl-btn' : '') + '">' + (tab.type === 'et' ? etIconEntryHtml() : aiEntryHtml()) + '</div>');
@@ -569,8 +585,23 @@
     return '<button type="button" class="lui-ai-btn lui-et-entry" aria-label="AI 编辑">' + icon('lingxi_logo_m', 16) + '</button>';
   }
 
+  function syncEntryRecovery() {
+    if (!cur || cur.tab.type !== 'et') return;
+    var group = cur.root.querySelector('.et-experts-scheme');
+    if (!group) return;
+    var restore = group.querySelector('[data-restore-canvas]');
+    if (storedOn(ET_ENTRY_SETTING)) {
+      if (restore) restore.remove();
+    } else if (!restore) {
+      restore = el('<button type="button" class="is-active" data-restore-canvas>开启画布内编辑</button>');
+      restore.onclick = function () { setEtEntryEnabled(true); };
+      group.appendChild(restore);
+    }
+  }
+
   function setEtEntryEnabled(on) {
     storeOn(ET_ENTRY_SETTING, on);
+    syncEntryRecovery();
     closeHoverTip(); closeTblBtn(); closeObjMenu();
     if (!on) { if (barEl && cur && cur.tab.type === 'et') closeBar('feature-off'); return; }
     if (!cur || cur.tab.type !== 'et') return;
