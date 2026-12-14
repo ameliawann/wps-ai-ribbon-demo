@@ -615,14 +615,14 @@
 /* 1&2月：展开入口的按钮共用一个底，推荐卡片独立排列。 */
 .lui-tbl-btn.range-tools { display: flex; align-items: center; height: 28px; }
 .range-tools .lui-et-entry {
-  width: 80px; justify-content: flex-start; padding-left: 6px; overflow: hidden;
+  width: auto; justify-content: flex-start; padding: 0 8px 0 6px; overflow: hidden;
   animation: range-widen .2s ease-out;
 }
 .range-tools .lui-et-entry svg { flex-shrink: 0; }
 .range-tools .lui-et-entry:hover { background: transparent; }
 .range-gear {
   display: inline-flex; align-items: center; justify-content: center; position: relative;
-  width: 32px; height: 28px; padding: 0; cursor: pointer; background: transparent;
+  width: 33px; height: 28px; padding: 0 0 0 1px; cursor: pointer; background: transparent;
   border: 0; color: var(--kd-color-icon-secondary); animation: range-appear .16s ease-out;
 }
 .range-gear::before {
@@ -662,7 +662,7 @@
   content: ''; width: 52px; height: 10px; border-radius: var(--kd-border-radius-middle);
   background: var(--kd-color-line-regular); animation: range-pulse .5s alternate infinite;
 }
-@keyframes range-widen { from { width: 28px; } }
+@keyframes range-widen { from { max-width: 28px; } to { max-width: 80px; } }
 @keyframes range-appear { from { opacity: 0; transform: translateY(3px); } }
 @keyframes range-pulse { to { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) {
