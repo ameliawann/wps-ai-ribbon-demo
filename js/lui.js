@@ -342,10 +342,13 @@
       closeMenu(); closeObjMenu(); closeTblBtn();
       if (barEl && cur && cur.tab.type === 'et') {
         var ctx = Editors.getContext(cur.tab);
+        if (barEl.reanchor) { if (ctx) barEl.reanchor(ctx.rect); return; }
         if (ctx) { barCtx = ctx; if (ctx.type === 'chart') placeChartBar(barEl, ctx.rect); else placeFixed(barEl, ctx.rect, false); }
       }
     }, true);
     window.addEventListener('resize', function () {
+      if (tblBtnEl && tblBtnEl.dispose) closeTblBtn();
+      if (barEl && barEl.reanchor) { barEl.reanchor(barCtx.rect); return; }
       if (barEl && barCtx) { if (barCtx.type === 'chart') placeChartBar(barEl, barCtx.rect); else placeFixed(barEl, barCtx.rect, false); }
     });
   }
@@ -409,6 +412,7 @@
     if (entryTop + tblBtnEl.offsetHeight > window.innerHeight - 8) entryTop = rect.top - tblBtnEl.offsetHeight - 6;
     tblBtnEl.style.top = Math.max(8, Math.min(entryTop, window.innerHeight - tblBtnEl.offsetHeight - 8)) + 'px';
     tblBtnEl.addEventListener('mousedown', function (e) { e.preventDefault(); }); // 不塌选区
+    if (tab.type === 'et' && window.EtExperts && EtExperts.canvasV2()) return mountRangeEntry(tblBtnEl, etCtx);
     if (tab.type === 'et') setupEtEntryHover(tblBtnEl.querySelector('.lui-et-entry'));
     tblBtnEl.querySelector('.lui-ai-btn').addEventListener('click', function () {
       var ctx = tab.type === 'wps'
@@ -676,6 +680,105 @@
   /* ════════════ 单行输入框 + chips ════════════ */
 
   /* opts: { bare: 不带 chips（补充要求形态）, cover: 覆盖定位锚 rect（决策条位置）, onBack: 返回按钮回调 } */
+
+  // 首次展开后模拟一次请求，进入输入态复用同一批结果及加载进度。
+  function rangeRecommendations(host,state,pick) {
+    var box=el('<div class="range-chips" aria-label="正在推荐" aria-busy="true"><i></i><i></i><i></i></div>');
+    host.prepend(box);
+    function render(){
+      box.replaceChildren();
+      box.setAttribute('aria-label','推荐任务');
+      box.removeAttribute('aria-busy');
+      state.items.forEach(function(item,i){
+        var b=el('<button type="button" class="lui-chip">'+esc(item.label)+'</button>');
+        b.onclick=function(){pick(i);};
+        box.appendChild(b);
+      });
+      if (state.index != null) pick(state.index);
+    }
+    var wait=state.readyAt-performance.now();
+    if (wait>0) return setTimeout(render,wait);
+    render();
+  }
+
+  function mountRangeEntry(entry,ctx){
+    var logo=entry.querySelector('button'), timer, idle;
+    entry.classList.add('range-entry');
+    var x=entry.offsetLeft,y=entry.offsetTop;
+    var state={items:chipsForContext(ctx),right:x+420>innerWidth-8,above:y+250>innerHeight-8};
+    if(state.right){entry.style.right=innerWidth-x-28+'px';entry.style.left='auto';}
+    if(state.above){entry.style.bottom=innerHeight-y-28+'px';entry.style.top='auto';}
+    function cancel(){
+      clearTimeout(idle);
+      document.removeEventListener('keydown',cancel,true);
+    }
+    entry.dispose=function(){cancel();clearTimeout(timer);};
+    function edit(index){
+      expand();
+      state.index=index;
+      state.from=entry.getBoundingClientRect();
+      openBar(ctx,'',{rangeUI:state});
+    }
+    function expand(){
+      if(state.readyAt || !entry.isConnected)return;
+      cancel();
+      state.readyAt=performance.now()+1000;
+      entry.classList.add('expanded');
+      logo.insertAdjacentHTML('beforeend','<span>AI 编辑</span>');
+      timer=rangeRecommendations(entry,state,edit);
+      var gear=el('<button type="button" class="range-settings" aria-label="设置" title="设置">⚙︎</button>');
+      gear.onclick=showEtSettings;
+      entry.appendChild(gear);
+    }
+    logo.onclick=function(){edit(0);};
+    entry.onmouseenter=logo.onfocus=expand;
+    idle=setTimeout(expand,5000);
+    document.addEventListener('keydown',cancel,true);
+  }
+
+  function mountRangePanel(panel,input,state){
+    panel.classList.add('range-panel');
+    var list=el('<div class="range-prompts" aria-live="polite"></div>');
+    panel.appendChild(list);
+    var f=state.from,x=state.right?f.right:f.left,y=state.above?f.bottom:f.top;
+    function place(){
+      var left=x-(state.right?panel.offsetWidth:0), top=y-(state.above?panel.offsetHeight:0);
+      panel.style.left=Math.max(8,Math.min(left,innerWidth-panel.offsetWidth-8))+'px';
+      panel.style.top=Math.max(8,Math.min(top,innerHeight-panel.offsetHeight-8))+'px';
+    }
+    panel.reanchor=function(rect){
+      x=rect.right+6+(state.right?28:0);
+      y=rect.bottom+6+(state.above?28:0);
+      place();
+    };
+    function select(index){
+      panel.querySelectorAll('.range-chips button').forEach(function(b,i){b.setAttribute('aria-pressed',i===index);});
+      list.replaceChildren();
+      state.items[index].subs.forEach(function(sub){
+        var row=el('<button type="button">'+esc(sub.prompt)+'</button>');
+        row.onclick=function(){
+          input.value=sub.prompt;
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+          input.focus();
+          var match=/【[^】]+】/.exec(input.value);
+          if(match)input.setSelectionRange(match.index,match.index+match[0].length);
+        };
+        list.appendChild(row);
+      });
+      place();
+    }
+    var timer=rangeRecommendations(panel,state,select);
+    var observer=new ResizeObserver(place);
+    observer.observe(panel);
+    panel.dispose=function(){clearTimeout(timer);observer.disconnect();};
+    place();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      var r=panel.getBoundingClientRect();
+      var inset=[f.top-r.top,r.right-f.right,r.bottom-f.bottom,f.left-r.left].map(function(n){return n+'px';}).join(' ');
+      panel.animate([{clipPath:'inset('+inset+' round 12px)'},{clipPath:'inset(0 round 12px)'}],{duration:220,easing:'ease-out'});
+    }
+  }
+
   function openBar(ctx, prefill, opts) {
     opts = opts || {};
     closeFloats('replace');
@@ -687,7 +790,7 @@
       Editors.setKeepSel(cur.tab, ctx.spans, true);
       keepSelRef = ctx.spans;
     }
-    var chips = opts.bare ? null : chipsForContext(ctx);
+    var chips = opts.bare || opts.rangeUI ? null : chipsForContext(ctx);
     if (chips && !chips.length) chips = null; // 该场景无推荐 → chips 区整体不渲染
     var etComposer = cur.tab.type === 'et';
     barEl = el(
@@ -747,7 +850,8 @@
     });
     sendBtn.addEventListener('click', function () { if (input.value.trim()) submit(ctx, input.value.trim()); });
 
-    if (chips) paintChips(barEl.querySelector('.lui-chips'), chips, ctx, input, sendBtn);
+    if (opts.rangeUI) mountRangePanel(barEl, input, opts.rangeUI);
+    else if (chips) paintChips(barEl.querySelector('.lui-chips'), chips, ctx, input, sendBtn);
     if (etComposer) {
       var panel = barEl, add = panel.querySelector('.lui-et-add'), fileInput = panel.querySelector('.lui-et-file-input');
       if (!chips) panel.classList.toggle('is-empty', !input.value.trim());
@@ -1280,7 +1384,7 @@
 
   function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
   function closeObjMenu() { closeHoverTip(); if (objMenuEl) { objMenuEl.remove(); objMenuEl = null; } }
-  function closeTblBtn() { closeHoverTip(); if (tblBtnEl) { tblBtnEl.remove(); tblBtnEl = null; } }
+  function closeTblBtn() { closeHoverTip(); if (tblBtnEl) { if (tblBtnEl.dispose) tblBtnEl.dispose(); tblBtnEl.remove(); tblBtnEl = null; } }
   function closeBar(reason) {
     var hadEtBar = !!(barEl && cur && cur.tab.type === 'et');
     if (barEl && cur && cur.tab.type === 'et') {
@@ -1299,7 +1403,7 @@
       keepSelRef = null;
     }
     if (caretEl) { caretEl.remove(); caretEl = null; }
-    if (barEl) { barEl.remove(); barEl = null; }
+    if (barEl) { if (barEl.dispose) barEl.dispose(); barEl.remove(); barEl = null; }
     barCtx = null;
     if (hadEtBar && (reason === 'escape' || reason === 'blur') && storedOn(ET_ENTRY_SETTING)) {
       setTimeout(function () {

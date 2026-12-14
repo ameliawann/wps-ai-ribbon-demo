@@ -22,8 +22,8 @@
     clean:['检查客户名单','拆分地址信息'], visual:['展示渠道占比','制作收入利润图'],
     hr:['汇总人员信息','汇总考勤异常'], project:['跟进逾期任务','检查预算超支']
   };
-  var mode='transition', root=null, tab=null, originalContent='', normalMode='', menu=null, anchor=null, previewId='', menuSource='ribbon';
-  try { if(localStorage.getItem('wps-ai-edit.et.expert-scheme')==='final')mode='final'; } catch(e){}
+  var mode='jan-feb', root=null, tab=null, originalContent='', normalMode='', menu=null, anchor=null, previewId='', menuSource='ribbon';
+  try { var savedMode=localStorage.getItem('wps-ai-edit.et.canvas-scheme'); if(['transition','final','jan-feb'].includes(savedMode))mode=savedMode; } catch(e){}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function find(id){return experts.find(function(e){return e.id===id;})||experts[0];}
   function documentById(id){return window.App&&App.tabs.find(function(t){return t.id===id;});}
@@ -68,7 +68,7 @@
       else{proofread.removeAttribute('data-et-ai-capability');proofread.innerHTML=saved.format;}
     }
     var content=group.querySelector('.rb-group-content');
-    if(mode==='transition'){content.innerHTML=saved.chart+saved.beautify;return;}
+    if(mode!=='final'){content.innerHTML=saved.chart+saved.beautify;return;}
     var dashboard='<button type="button" class="rb-large" aria-label="AI 数据看板" data-et-ai-capability="dashboard"><span class="rb-large-icon"><span class="rb-icon rb-icon-24" aria-hidden="true">'+dashboardIcon+'</span></span><span class="rb-large-label">AI 数据看板</span></button>';
     content.innerHTML=dashboard+'<div class="rb-stack">'+presentationSubButton(saved.chart)+presentationSubButton(saved.beautify)+'</div>';
   }
@@ -77,7 +77,7 @@
     renderDashboardEntry();
     var group=root.querySelector('.rb-et-assistant');if(!group)return;
     var content=group.querySelector('.rb-group-content');
-    if(mode==='transition'){content.innerHTML=originalContent;group.querySelector('.rb-group-label').textContent='智能助手';}
+    if(mode!=='final'){content.innerHTML=originalContent;group.querySelector('.rb-group-label').textContent='智能助手';}
     else{var e=active();content.innerHTML='<div class="rb-large-split rb-et-expert-split" role="group" aria-label="'+e.name+'">'+mainButton(e,false)+triggerButton(e,false)+'</div>';group.querySelector('.rb-group-label').textContent='智能助手';}
     root.querySelectorAll('.rb-et-ai button[title], .rb-et-ai-menu button[title]').forEach(function(button){button.removeAttribute('title');});
     root.querySelectorAll('[data-expert-scheme]').forEach(function(btn){var on=btn.getAttribute('data-expert-scheme')===mode;btn.classList.toggle('is-active',on);btn.setAttribute('aria-pressed',String(on));});
@@ -85,7 +85,7 @@
   function renderComposer(aside,doc){
     if(!aside)return;
     var old=aside.querySelector('.et-expert-composer, .ag-mode');if(!old)return;
-    if(mode==='transition'){
+    if(mode!=='final'){
       if(old.classList.contains('et-expert-composer')){var t=document.createElement('template');t.innerHTML=normalMode;old.replaceWith(t.content.firstChild);}
       return;
     }
@@ -147,13 +147,14 @@
     tasks.forEach(function(task){var button=document.createElement('button');button.type='button';button.className='ag-card ag-capability-card';button.innerHTML='<span class="ag-card-title">'+esc(task[0])+'</span><span class="ag-card-desc">'+esc(task[1])+'</span>';button.addEventListener('click',function(){if(window.Agent&&Agent.fillEtSuggestion)Agent.fillEtSuggestion(id,task[1]);});welcome.appendChild(button);});
   }
   window.EtExperts={
+    canvasV2:function(){return mode==='jan-feb';},
     isFinal:function(){return mode==='final';},welcomeHeader:welcomeHeader,renderWelcome:renderWelcome,
     mountSidebar:function(aside,doc){var standard=aside.querySelector('.ag-mode');if(standard)normalMode=standard.outerHTML;ensureDocument(doc);renderComposer(aside,doc);},
     init:function(editorRoot,docTab){
       closeMenu(false);root=editorRoot;tab=docTab;ensureDocument(tab);var group=root.querySelector('.rb-et-assistant');if(!group)return;originalContent=group.querySelector('.rb-group-content').innerHTML;
       var standard=root.querySelector('.ag-mode');if(standard)normalMode=standard.outerHTML;
-      var control=document.createElement('div');control.className='skills-demo-switch et-experts-scheme';control.setAttribute('role','group');control.setAttribute('aria-label','专家入口方案');control.innerHTML='<span class="skills-demo-label">入口方案</span><button type="button" data-expert-scheme="transition">过渡态</button><button type="button" data-expert-scheme="final">最终态</button>';root.appendChild(control);
-      control.addEventListener('click',function(e){var button=e.target.closest('[data-expert-scheme]');if(!button)return;closeMenu(false);mode=button.getAttribute('data-expert-scheme');try{localStorage.setItem('wps-ai-edit.et.expert-scheme',mode);}catch(err){}syncAll(false);});syncAll(false);
+      var control=document.createElement('div');control.className='skills-demo-switch et-experts-scheme';control.setAttribute('role','group');control.setAttribute('aria-label','专家入口方案');control.innerHTML='<span class="skills-demo-label">入口方案</span><button type="button" data-expert-scheme="transition">过渡态</button><button type="button" data-expert-scheme="final">最终态</button><button type="button" data-expert-scheme="jan-feb">1&amp;2月</button>';root.appendChild(control);
+      control.addEventListener('click',function(e){var button=e.target.closest('[data-expert-scheme]');if(!button)return;closeMenu(false);mode=button.getAttribute('data-expert-scheme');try{localStorage.setItem('wps-ai-edit.et.canvas-scheme',mode);}catch(err){}syncAll(false);});syncAll(false);
     }
   };
   document.addEventListener('click',function(e){var button=e.target.closest('[data-et-expert-trigger]');if(button&&root&&root.contains(button)){openMenu(button,false);return;}if(menu&&!menu.contains(e.target))closeMenu(false);});

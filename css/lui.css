@@ -611,3 +611,37 @@
 .lui-et-add:focus-visible { outline: 1px solid var(--kd-color-line-public); outline-offset: 2px; }
 .lui-et-file-note { margin-top: 4px; padding: 8px; background: var(--kd-color-fill-base); color: var(--kd-color-text-secondary); border-radius: var(--kd-border-radius-middle); font-size: var(--kd-font-size-small); line-height: var(--kd-line-height-small); }
 @media (max-width: 560px) { .lui-et-inline-chips { margin-left: 4px; } .lui-et-inline-chips .lui-chip { padding-left: 8px; padding-right: 8px; } }
+
+/* 1&2月 · 选区快捷入口与输入面板 */
+.range-entry,.range-panel {
+  background:var(--kd-color-fill-base);
+  border:1px solid var(--kd-color-line-regular);
+  box-sizing:border-box;
+  box-shadow:0 3px 14px #2024431c,0 1px 3px #2024430d;
+}
+.range-entry {
+  display:flex; align-items:center; width:28px; height:28px; overflow:hidden;
+  border-radius:9px; transition:width .22s ease-out,height .18s,border-radius .18s;
+}
+.range-entry.expanded {width:min(374px,calc(100vw - 16px));height:40px;border-radius:12px;gap:6px;padding:0 6px}
+.range-entry .lui-et-entry {order:-1;flex:none;white-space:nowrap}
+.range-entry.expanded .lui-et-entry {width:76px;font-size:13px;gap:5px}
+.range-settings {border:0;background:none;color:var(--kd-color-icon-secondary);font:18px 'Segoe UI Symbol';cursor:pointer;border-radius:6px;padding:2px 5px}
+.range-chips {display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:auto;scrollbar-width:none;min-height:28px}
+.range-chips .lui-chip,.range-chips i {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;
+  width:76px;height:26px;padding:0;border:0;border-radius:14px;font-size:13px;white-space:nowrap;
+  color:var(--kd-color-text-primary);background:rgba(110,105,158,.08);cursor:pointer;
+}
+.range-chips i {background:linear-gradient(105deg,#8582b51a 30%,#8582b508 50%,#8582b51a 70%) 0 0/240% 100%;animation:range-load 1s linear infinite;cursor:wait}
+@keyframes range-load {to{background-position:-180% 0}}
+.range-chips button:hover,.range-chips button[aria-pressed=true],.range-settings:hover,.range-prompts button:hover {background:#8261ff1a;color:var(--kd-color-text-ai)}
+.lui-bar.range-panel {width:420px;padding:9px;border-radius:15px;max-height:calc(100vh - 16px);overflow:auto}
+.range-panel .range-chips {margin:0 2px 8px}
+.range-panel .lui-bar-card {box-shadow:none;border-radius:10px;border-color:#947cf5}
+.range-prompts button {
+  display:block;width:100%;text-align:left;padding:7px 9px;border:0;border-radius:7px;
+  background:none;color:var(--kd-color-text-primary);font:inherit;font-size:13px;line-height:19px;cursor:pointer;
+}
+.range-prompts:not(:empty) {margin-top:6px}
+@media (prefers-reduced-motion:reduce){.range-entry{transition:none}.range-chips i{animation:none}}
