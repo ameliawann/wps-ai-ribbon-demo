@@ -313,7 +313,7 @@
       if (menuEl && !menuEl.contains(e.target)) closeMenu();
       if (barEl && !barEl.contains(e.target) && (!settingsEl || !settingsEl.contains(e.target))) closeBar('blur');
       if (objMenuEl && !objMenuEl.contains(e.target) && !(barEl && barEl.contains(e.target) && barCtx && barCtx.type === 'chart')) closeObjMenu();
-      if (tblBtnEl && !tblBtnEl.contains(e.target)) closeTblBtn();
+      if (tblBtnEl && !tblBtnEl.contains(e.target) && !(hoverTipEl && hoverTipEl.contains(e.target))) closeTblBtn();
       if (settingsEl && !settingsEl.contains(e.target) && (!hoverTipEl || !hoverTipEl.contains(e.target))) closeSettings();
     }, true);
     document.addEventListener('keydown', function (e) {
@@ -575,7 +575,8 @@
   // 只扩展圈选入口，继续使用原版输入框及二级推荐。
   function mountRangeEntry(entry, ctx) {
     var logo = entry.querySelector('button'), items = chipsForContext(ctx);
-    var idle, rotation, request, index = 0;
+    var idle, dismiss, leave, request, gear, questions, caption;
+    var originalPosition = entry.style.cssText;
     function startRequest() {
       if (request) return request;
       // 模拟模型响应。入口和输入框共享同一个请求，切换形态不重启。
@@ -592,45 +593,99 @@
       clearTimeout(idle);
       document.removeEventListener('keydown', cancelIdle, true);
     }
+    function takeOver() {
+      clearTimeout(dismiss);
+      clearTimeout(leave);
+    }
     entry.dispose = function () {
       cancelIdle();
-      clearInterval(rotation);
+      takeOver();
     };
+    function collapse() {
+      takeOver();
+      if (!gear) return;
+      closeHoverTip();
+      gear.remove();
+      caption.remove();
+      questions.remove();
+      gear = null;
+      entry.classList.remove('range-tools');
+      entry.style.cssText = originalPosition;
+    }
+    function scheduleLeave() {
+      clearTimeout(leave);
+      leave = setTimeout(function () {
+        if (entry.matches(':hover, :focus-within')) return;
+        if (hoverTipEl && hoverTipEl.matches(':hover, :focus-within')) return;
+        collapse();
+      }, 150);
+    }
     logo.onclick = function () { openBar(ctx, '', { rangeRequest: startRequest() }); };
-    function expand() {
-      if (!entry.isConnected || entry.classList.contains('range-tools')) return;
+    function expand(automatic) {
+      if (!entry.isConnected) return;
+      takeOver();
+      if (gear) return;
       cancelIdle();
       var rect = entry.getBoundingClientRect();
-      if (rect.left + 200 > innerWidth - 8) {
+      if (rect.left + 114 > innerWidth - 8) {
         entry.style.right = innerWidth - rect.right + 'px';
         entry.style.left = 'auto';
-        entry.classList.add('range-left');
       }
       entry.classList.add('range-tools');
-      logo.insertAdjacentHTML('beforeend', '<span>AI 编辑</span>');
-      var task = el('<button type="button" class="range-task"></button>');
-      var gear = el('<button type="button" aria-label="设置" title="设置"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.7 2.8 2 .9 2.6-1.2 2 3.5-2.1 2v4l2.1 2-2 3.5-2.6-1.2-2 .9L14 22h-4l-.7-2.8-2-.9-2.6 1.2-2-3.5 2.1-2v-4L2.7 8l2-3.5 2.6 1.2 2-.9Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>');
-      entry.appendChild(gear);
-      gear.onclick = showEtSettings;
-      task.onclick = function () { openBar(ctx, items[index].prompt); };
-      function showTask() {
-        task.replaceChildren(el('<span>'+esc(items[index].label)+'</span>'));
-      }
-      startRequest().done.then(function () {
-        if (!entry.isConnected) return;
-        entry.insertBefore(task, gear);
-        showTask();
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        rotation = setInterval(function () {
-          if (task.matches(':hover, :focus') || document.hidden || settingsEl) return;
-          index = (index + 1) % items.length;
-          showTask();
-        }, 3000);
+      caption = el('<span>AI 编辑</span>');
+      logo.appendChild(caption);
+      gear = el('<button class="range-gear" type="button" aria-label="设置">'+icon('setup',16)+'</button>');
+      questions = el('<div class="range-questions" aria-label="推荐问题" hidden></div>');
+      entry.append(gear, questions);
+      gear.onclick = function () {
+        if (hoverTipEl) { closeHoverTip(); return; }
+        showEntryTip(entry, '', scheduleLeave);
+        hoverTipEl.addEventListener('mouseenter', takeOver);
+        hoverTipEl.addEventListener('focusin', takeOver);
+        hoverTipEl.addEventListener('focusout', scheduleLeave);
+        var r = entry.getBoundingClientRect(), tip = hoverTipEl;
+        var left = Math.min(r.left, innerWidth - tip.offsetWidth - 8);
+        tip.style.left = Math.max(8,left)+'px';
+        tip.style.top = (r.top > tip.offsetHeight + 14 ? r.top-tip.offsetHeight-6 : r.bottom+6)+'px';
+        if (left + tip.offsetWidth + 232 > innerWidth) tip.classList.add('range-flip');
+      };
+      if (automatic) dismiss = setTimeout(collapse, 5000);
+      var list = questions;
+      startRequest().done.then(function (results) {
+        if (!list.isConnected) return;
+        results.slice(0,3).forEach(function (item) {
+          var button = el('<button type="button" class="ag-card"><span class="ag-card-icon">'+
+            etCanvasIcon('ai_edit')+'</span><span class="ag-card-title">'+esc(item.prompt)+'</span></button>');
+          button.onclick = function () { openBar(ctx, item.prompt); };
+          list.appendChild(button);
+        });
+        list.hidden = false;
+        var r = entry.getBoundingClientRect();
+        list.style.left = Math.min(0,innerWidth - 8 - list.offsetWidth - r.left)+'px';
+        if (r.bottom + list.offsetHeight > innerHeight - 8) list.classList.add('above');
       });
     }
-    entry.onmouseenter = logo.onfocus = expand;
-    idle = setTimeout(expand, 5000);
+    entry.onmouseenter = entry.onfocusin = function () { expand(false); };
+    entry.onmouseleave = entry.onfocusout = scheduleLeave;
+    idle = setTimeout(function () { expand(true); }, 5000);
     document.addEventListener('keydown', cancelIdle, true);
+  }
+
+  function showEntryTip(anchor, description, scheduleClose) {
+    hoverTipEl = el('<div class="lui-entry-tip" role="tooltip">' +
+      '<div class="lui-entry-tip-title">' + 'AI 编辑' + '</div>' +
+      '<div class="lui-entry-tip-desc">' + (description || '选中区域后，用一句话让 AI 帮你处理') + '</div>' +
+      '<div class="lui-entry-tip-sep"></div>' +
+      '<div class="lui-entry-setting">' + icon('setup', 16) + '<span>设置</span>' + icon('arrow_right_s', 12) +
+        '<div class="lui-entry-submenu"><button type="button" data-close-et-entry>关闭快捷入口</button>' +
+        '<div class="lui-entry-tip-sep"></div><span>可在 <button type="button" data-open-et-settings>WPS AI 设置</button> 中重新开启</span></div>' +
+      '</div></div>');
+    document.body.appendChild(hoverTipEl);
+    var r = anchor.getBoundingClientRect();
+    placeFixed(hoverTipEl, r, r.bottom > window.innerHeight / 2);
+    if (scheduleClose) hoverTipEl.addEventListener('mouseleave', scheduleClose);
+    hoverTipEl.querySelector('[data-close-et-entry]').addEventListener('click', function () { setEtEntryEnabled(false); });
+    hoverTipEl.querySelector('[data-open-et-settings]').addEventListener('click', function () { showEtSettings(); });
   }
 
   function setupEtEntryHover(anchor, description) {
@@ -643,21 +698,7 @@
       hoverTimer = setTimeout(function () {
         hoverTimer = null;
         if (!anchor.isConnected) return;
-        hoverTipEl = el('<div class="lui-entry-tip" role="tooltip">' +
-          '<div class="lui-entry-tip-title">' + 'AI 编辑' + '</div>' +
-          '<div class="lui-entry-tip-desc">' + (description || '选中区域后，用一句话让 AI 帮你处理') + '</div>' +
-          '<div class="lui-entry-tip-sep"></div>' +
-          '<div class="lui-entry-setting">' + icon('setup', 16) + '<span>设置</span>' + icon('arrow_right_s', 12) +
-            '<div class="lui-entry-submenu"><button type="button" data-close-et-entry>关闭快捷入口</button>' +
-            '<div class="lui-entry-tip-sep"></div><span>可在 <button type="button" data-open-et-settings>WPS AI 设置</button> 中重新开启</span></div>' +
-          '</div></div>');
-        document.body.appendChild(hoverTipEl);
-        var r = anchor.getBoundingClientRect();
-        placeFixed(hoverTipEl, r, r.bottom > window.innerHeight / 2);
-        hoverTipEl.addEventListener('mouseenter', function () {});
-        hoverTipEl.addEventListener('mouseleave', scheduleClose);
-        hoverTipEl.querySelector('[data-close-et-entry]').addEventListener('click', function () { setEtEntryEnabled(false); });
-        hoverTipEl.querySelector('[data-open-et-settings]').addEventListener('click', function () { showEtSettings(); });
+        showEntryTip(anchor, description, scheduleClose);
       }, 500);
     });
     anchor.addEventListener('mouseleave', scheduleClose);

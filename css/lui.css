@@ -612,34 +612,42 @@
 .lui-et-file-note { margin-top: 4px; padding: 8px; background: var(--kd-color-fill-base); color: var(--kd-color-text-secondary); border-radius: var(--kd-border-radius-middle); font-size: var(--kd-font-size-small); line-height: var(--kd-line-height-small); }
 @media (max-width: 560px) { .lui-et-inline-chips { margin-left: 4px; } .lui-et-inline-chips .lui-chip { padding-left: 8px; padding-right: 8px; } }
 
-/* 1&2月：间隙透出工作表，只有三个独立按钮绘制底色。 */
-.lui-tbl-btn.range-tools {
-  display: flex; gap: 6px; background: transparent; box-shadow: none;
-}
-.range-tools.range-left { flex-direction: row-reverse; }
-.range-tools > button {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; padding: 0; border: 0; box-sizing: border-box;
-  border-radius: var(--kd-border-radius-middle); background: var(--kd-color-fill-base);
-  box-shadow: var(--kd-box-shadow-middle); color: var(--kd-color-icon-secondary);
-  cursor: pointer; font: inherit; font-size: var(--kd-font-size-small); overflow: hidden;
-}
-.range-tools > button:hover {
-  background: linear-gradient(var(--kd-color-state-hover), var(--kd-color-state-hover)), var(--kd-color-fill-base);
-}
+/* 1&2月：展开入口的按钮共用一个底，推荐卡片独立排列。 */
+.lui-tbl-btn.range-tools { display: flex; align-items: center; height: 28px; }
 .range-tools .lui-et-entry {
-  width: 80px; justify-content: flex-start; padding-left: 6px;
-  color: var(--kd-color-text-primary); animation: range-widen .2s ease-out;
+  width: 80px; justify-content: flex-start; padding-left: 6px; overflow: hidden;
+  animation: range-widen .2s ease-out;
 }
 .range-tools .lui-et-entry svg { flex-shrink: 0; }
-.range-tools .range-task { width: 76px; color: var(--kd-color-text-primary); }
-.range-tools > button:last-child { animation: range-appear .16s .12s backwards; }
-.range-tools .range-task { animation: range-insert .24s ease-out; white-space: nowrap; min-width: 0; }
-.range-tools .range-task span { animation: range-appear .18s ease-out; }
-@keyframes range-insert {
-  from { width: 0; margin-inline-end: -6px; opacity: 0; }
-  to { width: 76px; margin-inline-end: 0; opacity: 1; }
+.range-tools .lui-et-entry:hover { background: var(--kd-color-state-hover); }
+.range-gear {
+  display: inline-flex; align-items: center; justify-content: center; position: relative;
+  width: 32px; height: 28px; padding: 0; cursor: pointer; background: transparent;
+  border: 0; color: var(--kd-color-icon-secondary); animation: range-appear .16s ease-out;
 }
+.range-gear::before {
+  content: ''; position: absolute; left: 0; height: 14px; width: 1px;
+  background: var(--kd-color-line-regular);
+}
+.range-questions:not([hidden]) {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  position: absolute; top: 100%; padding-top: 6px; width: max-content;
+  animation: range-appear .18s ease-out;
+}
+.range-questions.above { top: auto; bottom: 100%; padding: 0 0 6px; }
+.range-questions .ag-card {
+  font-family: inherit; margin: 0; padding: 6px 10px; gap: 6px;
+  box-shadow: var(--kd-box-shadow-middle);
+}
+.range-questions .ag-card:hover {
+  background: linear-gradient(var(--kd-color-state-hover),var(--kd-color-state-hover)),var(--kd-color-fill-base);
+  border-color: var(--kd-color-line-light);
+}
+.range-questions .ag-card:hover .ag-card-title { color: var(--kd-color-text-primary); }
+.range-questions .ag-card:hover .ag-card-icon { --kd-color-icon-primary: var(--kd-color-icon-secondary); }
+.lui-entry-tip.range-flip .lui-entry-submenu { left: auto; right: calc(100% + 8px); }
+.lui-entry-submenu::before { content: ''; position: absolute; inset: 0 100% 0 -10px; }
+.range-flip .lui-entry-submenu::before { inset: 0 -10px 0 100%; }
 .lui-et-inline-chips .range-placeholder {
   display: inline-flex; align-items: center; justify-content: center;
   width: 76px; height: 28px; border-radius: var(--kd-border-radius-circle);
@@ -653,5 +661,5 @@
 @keyframes range-appear { from { opacity: 0; transform: translateY(3px); } }
 @keyframes range-pulse { to { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) {
-  .range-placeholder::after, .range-tools > button, .range-tools > button span { animation: none !important; }
+  .range-placeholder::after, .range-tools > button, .range-questions:not([hidden]) { animation: none !important; }
 }
